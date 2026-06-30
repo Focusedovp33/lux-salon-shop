@@ -127,7 +127,7 @@ async function loadProducts() {
           <span class="product-card__tagline">${p.tagline}</span>
           <h3 class="product-card__name">${p.name}</h3>
           <div class="product-card__details">
-            <span class="product-card__price">$${p.price.toFixed(2)}</span>
+            <span class="product-card__price">$${parseFloat(p.price).toFixed(2)}</span>
             <span class="product-card__stock ${p.inventory < 10 ? 'low-stock' : ''} ${p.inventory === 0 ? 'out-of-stock' : ''}">
               ${p.inventory === 0 ? 'Sold Out' : p.inventory < 10 ? `Only ${p.inventory} left` : 'In Stock'}
             </span>
@@ -354,7 +354,7 @@ function updateCartUI() {
       <img src="${images.primary}" alt="${item.name}">
       <div class="cart-item__info">
         <h4>${item.name}</h4>
-        <div class="cart-item__price">$${item.price.toFixed(2)}</div>
+        <div class="cart-item__price">$${parseFloat(item.price).toFixed(2)}</div>
         <div class="cart-item__qty">
           <button class="qty-minus" data-id="${item.id}">-</button>
           <span>${item.qty}</span>

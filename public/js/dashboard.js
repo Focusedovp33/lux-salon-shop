@@ -293,7 +293,7 @@ async function loadInventory() {
       tr.innerHTML = `
         <td><strong>${p.name}</strong><br><small style="color:hsla(var(--text-color),0.5);">${p.tagline}</small></td>
         <td>${p.category}</td>
-        <td><strong>$${p.price.toFixed(2)}</strong></td>
+        <td><strong>$${parseFloat(p.price).toFixed(2)}</strong></td>
         <td>
           <span style="font-weight: 600;" class="${p.inventory < 10 ? 'text-danger' : ''}">
             ${p.inventory} units

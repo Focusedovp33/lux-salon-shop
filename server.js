@@ -52,7 +52,12 @@ const dbGet = (query, params = []) => {
 app.get('/api/products', async (req, res) => {
   try {
     const products = await dbQuery("SELECT * FROM products");
-    res.json(products);
+    // Parse decimal price values to floats for unified SQLite/TiDB schema compatibility
+    const formatted = products.map(p => ({
+      ...p,
+      price: parseFloat(p.price)
+    }));
+    res.json(formatted);
   } catch (error) {
     console.error('Error fetching products:', error);
     res.status(500).json({ error: 'Failed to fetch products' });
