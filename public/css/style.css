@@ -233,13 +233,13 @@ header.nav.scrolled .nav__inner {
 }
 
 .hero__headline {
-  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-size: clamp(2.2rem, 5.5vw, 5.5rem);
   line-height: 1.05;
   margin-bottom: 2rem;
 }
 
 .hero__headline em {
-  font-size: clamp(3.5rem, 6.5vw, 6rem);
+  font-size: clamp(2.6rem, 6vw, 6rem);
 }
 
 .hero__text {
@@ -359,7 +359,7 @@ header.nav.scrolled .nav__inner {
 /* The Premium Product Grid */
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 3rem 2rem;
 }
 
@@ -1101,11 +1101,14 @@ header.nav.scrolled .nav__inner {
 }
 
 @media (max-width: 576px) {
+  .container {
+    padding: 0 1.25rem;
+  }
   .nav__inner {
-    padding: 0 1.5rem;
+    padding: 0 1.25rem;
   }
   .nav__menu {
-    display: none; /* simple burger menu trigger could be added */
+    display: none;
   }
   .footer__inner {
     grid-template-columns: 1fr;
@@ -1113,6 +1116,9 @@ header.nav.scrolled .nav__inner {
   }
   .hero__buttons {
     flex-direction: column;
+  }
+  .section {
+    padding: 5rem 0;
   }
 }
 
