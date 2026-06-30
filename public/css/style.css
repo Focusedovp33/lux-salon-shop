@@ -236,10 +236,15 @@ header.nav.scrolled .nav__inner {
   font-size: clamp(2.2rem, 5.5vw, 5.5rem);
   line-height: 1.05;
   margin-bottom: 2rem;
+  background: linear-gradient(135deg, #dfba5c 0%, #ffffff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .hero__headline em {
   font-size: clamp(2.6rem, 6vw, 6rem);
+  font-style: italic;
 }
 
 .hero__text {
@@ -349,6 +354,10 @@ header.nav.scrolled .nav__inner {
 .section__title {
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1.15;
+  background: linear-gradient(135deg, #dfba5c 0%, #ffffff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .section__desc {
