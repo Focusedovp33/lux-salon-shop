@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATELIER GABY — Operations Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body {
+      background-color: hsl(24, 10%, 8%);
+      color: hsl(30, 20%, 96%);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .maintenance-container {
+      max-width: 500px;
+      padding: 3rem;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: hsl(43, 62%, 53%);
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 10px;
+      animation: pulse 2s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .lock-input {
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+      text-align: center;
+      padding: 0.8rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.2em;
+      outline: none;
+      width: 80%;
+      margin-top: 2rem;
+      transition: border-color 0.3s;
+    }
+    .lock-input:focus {
+      border-color: hsl(var(--primary-color));
+    }
+    .progress-bar {
+      width: 100%;
+      height: 2px;
+      background-color: rgba(255, 255, 255, 0.05);
+      margin-top: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 40%;
+      background-color: hsl(var(--primary-color));
+      animation: slideProgress 2.5s infinite linear;
+    }
+    @keyframes slideProgress {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maintenance-container">
+    <span class="rule-label" style="margin-bottom: 1rem;"><i></i>IV &middot; Administration</span>
+    <h1 class="serif-font" style="font-size: 2.2rem; margin-bottom: 1rem;">Ledger Offline<span class="status-dot"></span></h1>
+    <p style="color: rgba(255,255,255,0.6); font-size: 0.95rem; line-height: 1.6;">
+      The administrative operations panel is undergoing structured synchronization upgrades to connect database inventory, text CMS, and pricing tables.
+    </p>
+    <div class="progress-bar"></div>
+    <form id="unlock-form">
+      <input type="password" class="lock-input" placeholder="ENTER ACCESS KEY" id="passkey" autocomplete="off">
+    </form>
+  </div>
+
+  <script>
+    document.getElementById('unlock-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('passkey').value;
+      if (val === 'gaby123') { // simple placeholder passcode
+        alert('Access Key Accepted. Ledger system unlocked.');
+        // We will restore dashboard functionality later
+      } else {
+        document.getElementById('passkey').value = '';
+        document.getElementById('passkey').style.borderColor = '#c94c4c';
+        setTimeout(() => {
+          document.getElementById('passkey').style.borderColor = 'rgba(255, 255, 255, 0.2)';
+        }, 1000);
+      }
+    });
+  </script>
+</body>
+</html>

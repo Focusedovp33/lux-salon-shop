@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATELIER GABY — Premium Editorial Hair Care</title>
+  <meta name="description" content="A curated collection of professional editorial styling products, oils, and masques by Gaby Abou Khalil. Crafting quiet precision at home.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- NAVIGATION -->
+  <header class="nav" id="nav">
+    <div class="nav__inner">
+      <a href="#top" class="logo">
+        ATELIER <span>GABY</span>
+      </a>
+
+      <nav class="nav__menu">
+        <a href="#about" class="nav__link">The Philosophy</a>
+        <a href="#shop" class="nav__link">Products</a>
+        <a href="dashboard.html" class="nav__link">Dashboard</a>
+      </nav>
+
+      <div class="nav__actions">
+        <!-- Theme Toggle -->
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" id="theme-icon">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+        </button>
+
+        <!-- Cart Trigger -->
+        <button class="icon-btn" id="cart-toggle" aria-label="Open cart">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span class="cart-count" id="cart-counter">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <span class="rule-label"><i></i>I &middot; Selection</span>
+          <h1 class="hero__headline reveal">
+            Atelier care,<br>
+            <em>quietly</em><br>
+            refined.
+          </h1>
+          <p class="hero__text reveal">
+            A premium collection of botanical styling oils, architectural pins, and organic formulas designed by Gaby Abou Khalil. Crafted to bring salon-grade discipline and natural glass shine to your daily ritual.
+          </p>
+          <div class="hero__buttons reveal">
+            <a href="#shop" class="btn btn--solid">Explore Products</a>
+            <a href="#about" class="btn btn--line">The Story</a>
+          </div>
+        </div>
+
+        <div class="hero__img reveal">
+          <div class="frame">
+            <!-- Representing the luxury hair care oil -->
+            <img src="https://images.unsplash.com/photo-1608248597481-496100c8c836?q=80&w=800&auto=format&fit=crop" alt="Luxury styling oils and masques inside the atelier">
+          </div>
+          <figcaption>
+            <span>№ 01</span>
+            <span>Atelier Collection &middot; Beirut</span>
+          </figcaption>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE STORY / PHILOSOPHY -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section__head section__head--split">
+          <div>
+            <span class="rule-label"><i></i>II &middot; The Atelier Philosophy</span>
+            <h2 class="section__title reveal">Three decades of<br><em>quiet precision</em>.</h2>
+          </div>
+          <p class="section__desc reveal">
+            We believe styling should never force hair into submission. Our formulas are small-batch treatments made to nourish hair while providing natural, flexible hold for an elegant, modern finish that lasts beyond the chair.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE SHOP -->
+    <section class="section" id="shop">
+      <div class="container">
+        <div class="section__head">
+          <span class="rule-label"><i></i>III &middot; The Catalog</span>
+          <h2 class="section__title">The Atelier Menu</h2>
+          <p>Carefully formulated solutions. Select an item to view details or add directly to your ritual.</p>
+        </div>
+
+        <div class="products-grid" id="products-list">
+          <!-- Products will be dynamically populated from SQLite database -->
+          <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: hsla(var(--text-color), 0.5);">
+            Loading curated products...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE GALLERY (LATEST FROM THE CHAIR) -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section__head section__head--split">
+          <div>
+            <span class="rule-label"><i></i>IV &middot; Visuals</span>
+            <h2 class="section__title">From the Chair</h2>
+          </div>
+          <p class="section__desc">
+            Explore recent bridal cuts, styling workflows, and editorial designs. Select any image or video to watch and experience it instantly.
+          </p>
+        </div>
+
+        <div class="gallery-grid" id="gallery-list">
+          <!-- Populated dynamically via main.js -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CART SIDE PANEL -->
+  <div class="cart-overlay" id="cart-overlay">
+    <div class="cart-drawer">
+      <div class="cart-header">
+        <h3 class="cart-title serif-font">Your Ritual</h3>
+        <button class="cart-close-btn" id="cart-close" aria-label="Close cart">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="cart-items" id="cart-items-container">
+        <!-- Rendered dynamically -->
+        <p style="text-align: center; margin-top: 4rem; color: hsla(var(--text-color), 0.5);">Your cart is empty.</p>
+      </div>
+
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Subtotal</span>
+          <span class="cart-total-price" id="cart-subtotal">$0.00</span>
+        </div>
+        <button class="btn btn--solid checkout-btn" id="checkout-trigger">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="checkout-modal" id="checkout-modal">
+    <div class="checkout-box">
+      <!-- Checkout Form View -->
+      <div id="checkout-form-view">
+        <div class="checkout-box__head">
+          <h3 class="serif-font" style="font-size: 1.4rem;">Checkout</h3>
+          <button class="icon-btn" id="checkout-close" aria-label="Close checkout">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form class="checkout-form" id="checkout-form">
+          <div class="form-group">
+            <label for="cust-name">Full Name</label>
+            <input type="text" id="cust-name" required placeholder="Gaby Abou Khalil">
+          </div>
+          <div class="form-group">
+            <label for="cust-email">Email Address</label>
+            <input type="email" id="cust-email" required placeholder="gaby@example.com">
+          </div>
+          <div class="form-group">
+            <label for="cust-phone">WhatsApp / Phone Number</label>
+            <input type="tel" id="cust-phone" placeholder="+961 70 225 515">
+          </div>
+
+          <div class="checkout-summary-row">
+            <span>Total Value</span>
+            <strong id="checkout-total">$0.00</strong>
+          </div>
+
+          <button type="submit" class="btn btn--solid checkout-submit-btn">Place Order</button>
+        </form>
+      </div>
+
+      <!-- Success Screen -->
+      <div class="checkout-success-view" id="checkout-success-view">
+        <div class="success-icon">
+          <svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 class="serif-font" style="font-size: 1.6rem; color: hsl(var(--primary-color));">Order Confirmed</h3>
+        <p style="max-width: 320px; font-size: 0.95rem;">
+          Thank you for your order. We have saved your transaction details. You can view it now inside the order records in the dashboard.
+        </p>
+        <button class="btn btn--line" id="success-close-btn" style="margin-top: 1rem; padding: 0.8rem 2rem;">Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX MODAL -->
+  <div class="lightbox-modal" id="lightbox-modal">
+    <button class="lightbox-close" id="lightbox-close" aria-label="Close media view">
+      <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+    <div class="lightbox-content" id="lightbox-content">
+      <!-- Injected media elements -->
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div class="footer__brand">
+          <h3 class="serif-font">ATELIER GABY</h3>
+          <p>Curated cosmetic formulations and tools designed by Gaby Abou Khalil, Beirut partner salon.</p>
+        </div>
+        <div class="footer__links">
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="#about">Philosophy</a></li>
+            <li><a href="#shop">Collection</a></li>
+            <li><a href="dashboard.html">Store Dashboard</a></li>
+          </ul>
+        </div>
+        <div class="footer__links">
+          <h4>Atelier Contact</h4>
+          <ul>
+            <li>Sayde Church Street, Sin El Fil</li>
+            <li>WhatsApp: +961 70 225 515</li>
+            <li>Email: gabyabouk73@gmail.com</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>&copy; <span id="year-label"></span> Atelier Gaby. All Rights Reserved.</span>
+        <span>L'Oréal Professionnel Partner Shop</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

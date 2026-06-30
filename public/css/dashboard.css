@@ -1,0 +1,251 @@
+/* --- DASHBOARD COMPONENT STYLES --- */
+
+:root {
+  --chart-grid: hsla(var(--border-color), 0.3);
+}
+
+.dashboard-head {
+  margin-bottom: 3.5rem;
+}
+
+/* METRICS PANEL */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem;
+  margin-bottom: 4rem;
+}
+
+.metric-card {
+  background-color: hsl(var(--card-bg));
+  border: 1px solid hsla(var(--border-color), 0.5);
+  padding: 2rem;
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: transform 0.3s var(--transition-bezier), border-color 0.3s;
+}
+
+.metric-card:hover {
+  transform: translateY(-3px);
+  border-color: hsla(var(--primary-color), 0.5);
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: hsla(var(--text-color), 0.5);
+}
+
+.metric-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: hsl(var(--text-color));
+}
+
+.metric-trend {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: hsla(var(--text-color), 0.4);
+}
+
+.text-success { color: #2e7d32 !important; }
+.text-warn { color: #ef6c00 !important; }
+.text-danger { color: #c62828 !important; }
+
+/* DATA TABLES & SECTIONS */
+.dashboard-section {
+  background-color: hsl(var(--card-bg));
+  border: 1px solid hsla(var(--border-color), 0.5);
+  border-radius: 4px;
+  padding: 2.5rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 3rem;
+}
+
+.dashboard-section__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid hsla(var(--border-color), 0.4);
+}
+
+.dashboard-section__head h3 {
+  font-size: 1.5rem;
+}
+
+/* CUSTOM SVG CHART */
+.chart-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sales-chart {
+  width: 100%;
+  height: auto;
+  min-height: 250px;
+  display: block;
+}
+
+.chart-dot {
+  cursor: pointer;
+  transition: r 0.2s, fill 0.2s;
+}
+
+.chart-dot:hover {
+  r: 7;
+  fill: hsl(var(--text-color));
+}
+
+.chart-label {
+  font-size: 11px;
+  font-family: 'Inter', sans-serif;
+  fill: hsla(var(--text-color), 0.5);
+  text-anchor: middle;
+}
+
+/* DATA LAYOUT GRID */
+.data-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .data-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+/* SYSTEM TABLES */
+.dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.dashboard-table th, 
+.dashboard-table td {
+  padding: 1.25rem 1rem;
+  font-size: 0.9rem;
+  border-bottom: 1px solid hsla(var(--border-color), 0.3);
+}
+
+.dashboard-table th {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  color: hsla(var(--text-color), 0.5);
+  background-color: hsla(var(--border-color), 0.1);
+}
+
+.dashboard-table tbody tr {
+  transition: background-color 0.2s;
+}
+
+.dashboard-table tbody tr:hover {
+  background-color: hsla(var(--border-color), 0.1);
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.status-badge--pending {
+  background-color: #ffe0b2;
+  color: #e65100;
+}
+
+.status-badge--shipped {
+  background-color: #e1f5fe;
+  color: #0277bd;
+}
+
+.status-badge--completed {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+.status-badge--cancelled {
+  background-color: #ffebee;
+  color: #c62828;
+}
+
+/* Table Controls */
+.order-actions-select {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid hsla(var(--border-color), 0.6);
+  background-color: hsl(var(--white));
+  color: hsl(var(--text-color));
+  font-family: inherit;
+  border-radius: 4px;
+  outline: none;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.order-actions-select:focus {
+  border-color: hsl(var(--primary-color));
+}
+
+.inventory-control-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inventory-input {
+  width: 60px;
+  padding: 0.4rem;
+  border: 1px solid hsla(var(--border-color), 0.6);
+  background-color: hsl(var(--white));
+  color: hsl(var(--text-color));
+  font-family: inherit;
+  border-radius: 4px;
+  outline: none;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.inventory-save-btn {
+  background-color: hsl(var(--text-color));
+  color: hsl(var(--bg-color));
+  border: none;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.inventory-save-btn:hover {
+  background-color: hsl(var(--primary-color));
+  color: white;
+}
+
+.order-items-list {
+  font-size: 0.8rem;
+  color: hsla(var(--text-color), 0.7);
+  list-style: none;
+}
