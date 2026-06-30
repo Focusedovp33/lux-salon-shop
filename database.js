@@ -27,7 +27,6 @@ if (isTiDB) {
     }
   });
 
-  // MySQL callbacks wrappers to mimic SQLite
   db.all = (query, params, callback) => {
     db.query(query, params, (err, results) => {
       callback(err, results);
@@ -48,7 +47,6 @@ if (isTiDB) {
   };
 
 } else {
-  // Local SQLite Fallback
   const sqlite3 = require('sqlite3').verbose();
   const dbPath = path.join(__dirname, 'shop.db');
   db = new sqlite3.Database(dbPath, (err) => {
@@ -158,9 +156,35 @@ function createSiteContentTable() {
 
   db.run(siteContentQuery, [], (err) => {
     if (err) console.error('Error creating site_content table:', err.message);
+    else createGalleryMediaTable();
+  });
+}
+
+function createGalleryMediaTable() {
+  const galleryMediaQuery = isTiDB
+    ? `CREATE TABLE IF NOT EXISTS gallery_media (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        type VARCHAR(50) NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        tag VARCHAR(100),
+        url TEXT NOT NULL,
+        thumb TEXT NOT NULL
+      )`
+    : `CREATE TABLE IF NOT EXISTS gallery_media (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        tag TEXT,
+        url TEXT NOT NULL,
+        thumb TEXT NOT NULL
+      )`;
+
+  db.run(galleryMediaQuery, [], (err) => {
+    if (err) console.error('Error creating gallery_media table:', err.message);
     else {
       seedProducts();
       seedSiteContent();
+      seedGalleryMedia();
     }
   });
 }
@@ -171,7 +195,6 @@ function seedProducts() {
       console.error('Error checking products count:', err.message);
       return;
     }
-    
     const count = row ? (row.count !== undefined ? row.count : row['COUNT(*)']) : 0;
     
     if (count === 0) {
@@ -272,7 +295,6 @@ function seedSiteContent() {
       console.error('Error checking site_content count:', err.message);
       return;
     }
-
     const count = row ? (row.count !== undefined ? row.count : row['COUNT(*)']) : 0;
 
     if (count === 0) {
@@ -302,6 +324,81 @@ function seedSiteContent() {
           defaultContent[insertIndex],
           (err) => {
             if (err) console.error('Seeding site content error:', err.message);
+            insertIndex++;
+            insertNext();
+          }
+        );
+      }
+      insertNext();
+    }
+  });
+}
+
+function seedGalleryMedia() {
+  db.get("SELECT COUNT(*) as count FROM gallery_media", [], (err, row) => {
+    if (err) {
+      console.error('Error checking gallery_media count:', err.message);
+      return;
+    }
+    const count = row ? (row.count !== undefined ? row.count : row['COUNT(*)']) : 0;
+
+    if (count === 0) {
+      const defaultGallery = [
+        [
+          "image",
+          "Bridal Updo Detail",
+          "Editorial",
+          "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop"
+        ],
+        [
+          "video",
+          "Styling Masterclass",
+          "Atelier Flow",
+          "https://assets.mixkit.co/videos/preview/mixkit-hairdresser-brushing-customer-hair-in-salon-42861-large.mp4",
+          "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop"
+        ],
+        [
+          "image",
+          "Refined Balayage",
+          "Highlights",
+          "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop"
+        ],
+        [
+          "video",
+          "Precision Haircut",
+          "Cuts",
+          "https://assets.mixkit.co/videos/preview/mixkit-haircut-procedure-in-a-hair-salon-40292-large.mp4",
+          "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop"
+        ],
+        [
+          "image",
+          "Editorial Chignon",
+          "Bridal",
+          "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop"
+        ],
+        [
+          "video",
+          "Formulation Mist",
+          "Atelier Care",
+          "https://assets.mixkit.co/videos/preview/mixkit-spraying-water-on-hair-in-salon-42864-large.mp4",
+          "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop"
+        ]
+      ];
+
+      let insertIndex = 0;
+      function insertNext() {
+        if (insertIndex >= defaultGallery.length) {
+          console.log('Seeded storefront visual media gallery.');
+          return;
+        }
+        db.run(
+          `INSERT INTO gallery_media (type, title, tag, url, thumb) VALUES (?, ?, ?, ?, ?)`,
+          defaultGallery[insertIndex],
+          (err) => {
+            if (err) console.error('Seeding gallery error:', err.message);
             insertIndex++;
             insertNext();
           }

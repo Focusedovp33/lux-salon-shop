@@ -106,7 +106,6 @@ app.post('/api/checkout', async (req, res) => {
 app.get('/api/content', async (req, res) => {
   try {
     const rows = await dbQuery("SELECT * FROM site_content");
-    // Convert array key-values to a single object: { logo_text: '...', hero_title: '...' }
     const content = {};
     rows.forEach(row => {
       content[row.content_key] = row.content_value;
@@ -120,7 +119,7 @@ app.get('/api/content', async (req, res) => {
 
 // 4. Update site copy configurations (Admin only)
 app.post('/api/content', checkAuth, async (req, res) => {
-  const updates = req.body; // Expects object: { key: value, key2: value2 }
+  const updates = req.body; 
   
   try {
     for (const key of Object.keys(updates)) {
@@ -136,9 +135,49 @@ app.post('/api/content', checkAuth, async (req, res) => {
   }
 });
 
+// --- DYNAMIC GALLERY MEDIA APIs ---
+
+// 5. Get all gallery items
+app.get('/api/gallery', async (req, res) => {
+  try {
+    const gallery = await dbQuery("SELECT * FROM gallery_media ORDER BY id ASC");
+    res.json(gallery);
+  } catch (error) {
+    console.error('Error fetching gallery:', error);
+    res.status(500).json({ error: 'Failed to fetch gallery items.' });
+  }
+});
+
+// 6. Update gallery item details (Admin only)
+app.post('/api/admin/gallery/:id/update', checkAuth, async (req, res) => {
+  const { id } = req.params;
+  const { type, title, tag, url, thumb } = req.body;
+
+  if (!type || !title || !url || !thumb) {
+    return res.status(400).json({ error: 'Type, Title, URL, and Thumbnail are required.' });
+  }
+
+  try {
+    const result = await dbRun(
+      `UPDATE gallery_media 
+       SET type = ?, title = ?, tag = ?, url = ?, thumb = ? 
+       WHERE id = ?`,
+      [type, title, tag, url, thumb, id]
+    );
+
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Gallery item not found.' });
+    }
+    res.json({ success: true, message: 'Gallery item updated successfully.' });
+  } catch (error) {
+    console.error('Error updating gallery details:', error);
+    res.status(500).json({ error: 'Failed to update gallery item.' });
+  }
+});
+
 // --- ADMIN / OPERATIONS OPERATIONS ---
 
-// 5. Admin: Get statistics for dashboard
+// 7. Admin: Get statistics for dashboard
 app.get('/api/admin/stats', async (req, res) => {
   try {
     const totalSalesRow = await dbGet("SELECT SUM(total_price) as total FROM orders WHERE status != 'cancelled'");
@@ -168,7 +207,7 @@ app.get('/api/admin/stats', async (req, res) => {
   }
 });
 
-// 6. Admin: Get all orders
+// 8. Admin: Get all orders
 app.get('/api/admin/orders', async (req, res) => {
   try {
     const orders = await dbQuery("SELECT * FROM orders ORDER BY created_at DESC");
@@ -189,7 +228,7 @@ app.get('/api/admin/orders', async (req, res) => {
   }
 });
 
-// 7. Admin: Update order status
+// 9. Admin: Update order status
 app.post('/api/admin/orders/:id/status', checkAuth, async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
@@ -210,7 +249,7 @@ app.post('/api/admin/orders/:id/status', checkAuth, async (req, res) => {
   }
 });
 
-// 8. Admin: Update product details & inventory
+// 10. Admin: Update product details & inventory
 app.post('/api/admin/products/:id/update', checkAuth, async (req, res) => {
   const { id } = req.params;
   const { name, tagline, description, price, image, secondary_image, category, inventory, featured } = req.body;

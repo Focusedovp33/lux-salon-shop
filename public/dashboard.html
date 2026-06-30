@@ -270,6 +270,7 @@
           <button class="dashboard-tab-btn active" data-target="tab-analytics">Analytics & Orders</button>
           <button class="dashboard-tab-btn" data-target="tab-inventory">Catalog & Pricing</button>
           <button class="dashboard-tab-btn" data-target="tab-cms">Storefront Copy</button>
+          <button class="dashboard-tab-btn" data-target="tab-gallery">Visuals Gallery</button>
         </div>
 
         <!-- TAB 1: ANALYTICS & ORDERS -->
@@ -452,6 +453,34 @@
           </form>
         </div>
 
+        <!-- TAB 4: VISUALS GALLERY -->
+        <div class="tab-content-panel" id="tab-gallery">
+          <section class="dashboard-section table-wrapper">
+            <div class="dashboard-section__head">
+              <h3 class="serif-font">Visuals Gallery Manager</h3>
+              <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Add, edit, or replace photos and videos in the "From the Chair" homepage gallery.</p>
+            </div>
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Media Preview</th>
+                  <th>Title</th>
+                  <th>Section Tag</th>
+                  <th>Type</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="gallery-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2rem; color: hsla(var(--text-color), 0.5);">
+                    Loading media items...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
       </div>
     </main>
   </div>
@@ -522,6 +551,57 @@
         <div class="product-modal-footer">
           <button type="button" class="btn btn--line" id="btn-cancel-prod-edit" style="padding: 0.8rem 1.8rem;">Cancel</button>
           <button type="submit" class="btn btn--solid" style="padding: 0.8rem 2.2rem;">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GALLERY EDIT MODAL -->
+  <div class="product-modal" id="gallery-edit-modal">
+    <div class="product-modal-box" style="max-width: 500px;">
+      <div class="checkout-box__head">
+        <h3 class="serif-font" style="font-size: 1.4rem;">Edit Gallery Media</h3>
+        <button class="icon-btn" id="gallery-modal-close" aria-label="Close editor">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form class="product-modal-form" id="gallery-modal-form" style="grid-template-columns: 1fr; padding: 2rem;">
+        <input type="hidden" id="edit-gal-id">
+        
+        <div class="form-group">
+          <label for="edit-gal-title">Media Title</label>
+          <input type="text" id="edit-gal-title" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-gal-tag">Section Tag (e.g. Editorial, Bridal)</label>
+          <input type="text" id="edit-gal-tag" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-gal-type">Media Type</label>
+          <select id="edit-gal-type" class="order-actions-select" style="width: 100%; padding: 0.9rem;">
+            <option value="image">Image (jpg/png link)</option>
+            <option value="video">Video (mp4/video link)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-gal-url">Direct Media URL (The image/video source)</label>
+          <input type="text" id="edit-gal-url" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-gal-thumb">Thumbnail Cover Image URL</label>
+          <input type="text" id="edit-gal-thumb" required>
+        </div>
+
+        <div class="product-modal-footer">
+          <button type="button" class="btn btn--line" id="btn-cancel-gal-edit" style="padding: 0.8rem 1.8rem;">Cancel</button>
+          <button type="submit" class="btn btn--solid" style="padding: 0.8rem 2.2rem;">Save Media</button>
         </div>
       </form>
     </div>

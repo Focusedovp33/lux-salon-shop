@@ -418,58 +418,10 @@ function removeFromCart(id) {
 }
 
 // 8. MEDIA GALLERY & LIGHTBOX
-const galleryData = [
-  {
-    id: 1,
-    type: "image",
-    title: "Bridal Updo Detail",
-    tag: "Editorial",
-    url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop",
-    thumb: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop"
-  },
-  {
-    id: 2,
-    type: "video",
-    title: "Styling Masterclass",
-    tag: "Atelier Flow",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-hairdresser-brushing-customer-hair-in-salon-42861-large.mp4",
-    thumb: "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop"
-  },
-  {
-    id: 3,
-    type: "image",
-    title: "Refined Balayage",
-    tag: "Highlights",
-    url: "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop",
-    thumb: "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop"
-  },
-  {
-    id: 4,
-    type: "video",
-    title: "Precision Haircut",
-    tag: "Cuts",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-haircut-procedure-in-a-hair-salon-40292-large.mp4",
-    thumb: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop"
-  },
-  {
-    id: 5,
-    type: "image",
-    title: "Editorial Chignon",
-    tag: "Bridal",
-    url: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop",
-    thumb: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop"
-  },
-  {
-    id: 6,
-    type: "video",
-    title: "Formulation Mist",
-    tag: "Atelier Care",
-    url: "https://assets.mixkit.co/videos/preview/mixkit-spraying-water-on-hair-in-salon-42864-large.mp4",
-    thumb: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=600&auto=format&fit=crop"
-  }
-];
+// 8. MEDIA GALLERY & LIGHTBOX
+let galleryDataList = [];
 
-function initGallery() {
+async function initGallery() {
   const container = document.getElementById('gallery-list');
   const modal = document.getElementById('lightbox-modal');
   const closeBtn = document.getElementById('lightbox-close');
@@ -477,33 +429,42 @@ function initGallery() {
 
   if (!container) return;
 
-  container.innerHTML = '';
+  try {
+    const res = await fetch('/api/gallery');
+    if (!res.ok) throw new Error('Failed to fetch gallery items');
+    galleryDataList = await res.json();
 
-  galleryData.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'gallery-card reveal';
-    
-    // Play/Zoom SVG icons
-    const iconMarkup = item.type === 'video' 
-      ? `<svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`
-      : `<svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>`;
+    container.innerHTML = '';
 
-    card.innerHTML = `
-      <img src="${item.thumb}" alt="${item.title}" class="gallery-card__media" loading="lazy">
-      <div class="gallery-card__overlay">
-        <div class="gallery-card__icon">${iconMarkup}</div>
-        <h4 class="gallery-card__title">${item.title}</h4>
-        <span class="gallery-card__tag">${item.tag}</span>
-      </div>
-    `;
+    galleryDataList.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'gallery-card reveal';
+      
+      const iconMarkup = item.type === 'video' 
+        ? `<svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`
+        : `<svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>`;
 
-    card.addEventListener('click', () => openLightbox(item, modal, content));
-    container.appendChild(card);
+      card.innerHTML = `
+        <img src="${item.thumb}" alt="${item.title}" class="gallery-card__media" loading="lazy">
+        <div class="gallery-card__overlay">
+          <div class="gallery-card__icon">${iconMarkup}</div>
+          <h4 class="gallery-card__title">${item.title}</h4>
+          <span class="gallery-card__tag">${item.tag}</span>
+        </div>
+      `;
 
-    if (window.revealObserver) {
-      window.revealObserver.observe(card);
-    }
-  });
+      card.addEventListener('click', () => openLightbox(item, modal, content));
+      container.appendChild(card);
+
+      if (window.revealObserver) {
+        window.revealObserver.observe(card);
+      }
+    });
+
+  } catch (error) {
+    console.error('Error loading gallery details:', error);
+    container.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #c94c4c;">Failed to load visual gallery.</p>`;
+  }
 
   // Lightbox Close triggers
   closeBtn.addEventListener('click', () => closeLightbox(modal, content));
@@ -511,7 +472,6 @@ function initGallery() {
     if (e.target === modal) closeLightbox(modal, content);
   });
 
-  // Keyboard support (Esc)
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.classList.contains('active')) {
       closeLightbox(modal, content);

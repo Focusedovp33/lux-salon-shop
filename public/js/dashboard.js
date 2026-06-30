@@ -77,6 +77,8 @@ function initDashboardPanel() {
   loadInventory();
   loadCmsForm();
   initProductModal();
+  loadGallery();
+  initGalleryModal();
 }
 
 // 3. TABS SWITCHING
@@ -487,4 +489,110 @@ function showToast(message) {
     toast.classList.add('fade-out');
     toast.addEventListener('transitionend', () => toast.remove());
   }, 2500);
+}
+
+// 11. GALLERY MEDIA CONTROLS
+let galleryMediaItems = [];
+
+async function loadGallery() {
+  const container = document.getElementById('gallery-table-body');
+  try {
+    const res = await fetch('/api/gallery');
+    if (!res.ok) throw new Error('API failed');
+    galleryMediaItems = await res.json();
+
+    container.innerHTML = '';
+    galleryMediaItems.forEach(item => {
+      const mediaHtml = item.type === 'video'
+        ? `<video src="${item.url}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;" muted></video>`
+        : `<img src="${item.thumb}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;">`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${mediaHtml}</td>
+        <td><strong>${item.title}</strong></td>
+        <td><span class="status-badge" style="background-color: hsla(var(--primary-color), 0.1); color: hsl(var(--primary-color)); font-size: 0.75rem;">${item.tag}</span></td>
+        <td><span class="status-badge status-badge--${item.type === 'video' ? 'pending' : 'completed'}">${item.type}</span></td>
+        <td>
+          <button class="inventory-save-btn edit-gallery-btn" data-id="${item.id}">Edit Item</button>
+        </td>
+      `;
+      container.appendChild(tr);
+    });
+
+    container.querySelectorAll('.edit-gallery-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = parseInt(e.target.dataset.id);
+        const item = galleryMediaItems.find(g => g.id === id);
+        if (item) openGalleryModal(item);
+      });
+    });
+
+  } catch (error) {
+    console.error('Error loading gallery table:', error);
+    container.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #c94c4c;">Failed to load media list.</td></tr>`;
+  }
+}
+
+function initGalleryModal() {
+  const modal = document.getElementById('gallery-edit-modal');
+  const closeBtn = document.getElementById('gallery-modal-close');
+  const cancelBtn = document.getElementById('btn-cancel-gal-edit');
+  const form = document.getElementById('gallery-modal-form');
+
+  const closeModal = () => modal.classList.remove('active');
+
+  closeBtn.addEventListener('click', closeModal);
+  cancelBtn.addEventListener('click', closeModal);
+  
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('edit-gal-id').value;
+    
+    const galData = {
+      title: document.getElementById('edit-gal-title').value,
+      tag: document.getElementById('edit-gal-tag').value,
+      type: document.getElementById('edit-gal-type').value,
+      url: document.getElementById('edit-gal-url').value,
+      thumb: document.getElementById('edit-gal-thumb').value
+    };
+
+    try {
+      const res = await fetch(`/api/admin/gallery/${id}/update`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-access-key': adminPasscode
+        },
+        body: JSON.stringify(galData)
+      });
+
+      if (!res.ok) throw new Error('Gallery update failed');
+      const result = await res.json();
+
+      if (result.success) {
+        showToast('Gallery item updated successfully!');
+        closeModal();
+        loadGallery();
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to update gallery details.');
+    }
+  });
+}
+
+function openGalleryModal(item) {
+  document.getElementById('edit-gal-id').value = item.id;
+  document.getElementById('edit-gal-title').value = item.title || '';
+  document.getElementById('edit-gal-tag').value = item.tag || '';
+  document.getElementById('edit-gal-type').value = item.type || 'image';
+  document.getElementById('edit-gal-url').value = item.url || '';
+  document.getElementById('edit-gal-thumb').value = item.thumb || '';
+
+  document.getElementById('gallery-edit-modal').classList.add('active');
 }
