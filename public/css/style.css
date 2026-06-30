@@ -1115,3 +1115,50 @@ header.nav.scrolled .nav__inner {
     flex-direction: column;
   }
 }
+
+/* --- DE-SYSTEM CUSTOM SCROLLBARS --- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: hsl(var(--bg-color));
+}
+::-webkit-scrollbar-thumb {
+  background: hsla(var(--text-color), 0.15);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary-color));
+}
+
+/* --- DE-GOOGLE/DE-MATERIALIZE INPUTS & SELECTS --- */
+input, select, textarea {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border-radius: 4px !important;
+  background-color: hsl(var(--card-bg)) !important;
+  border: 1px solid hsla(var(--border-color), 0.5) !important;
+  font-family: 'Inter', sans-serif !important;
+  font-size: 0.9rem !important;
+  color: hsl(var(--text-color)) !important;
+  padding: 0.9rem 1.2rem !important;
+  outline: none !important;
+  transition: all 0.3s var(--transition-bezier) !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: hsl(var(--primary-color)) !important;
+  box-shadow: 0 0 0 3px hsla(var(--primary-color), 0.12) !important;
+}
+
+/* Custom Select Arrow with tailored Gold styling */
+select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4af37' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 1.2rem center !important;
+  background-size: 1.1rem !important;
+  padding-right: 2.5rem !important;
+}
+
