@@ -125,9 +125,7 @@ app.post('/api/content', checkAuth, async (req, res) => {
   try {
     for (const key of Object.keys(updates)) {
       await dbRun(
-        `INSERT INTO site_content (content_key, content_value) 
-         VALUES (?, ?) 
-         ON CONFLICT(content_key) DO UPDATE SET content_value = excluded.content_value`,
+        `REPLACE INTO site_content (content_key, content_value) VALUES (?, ?)`,
         [key, updates[key]]
       );
     }
