@@ -28,7 +28,6 @@ if (isTiDB) {
   });
 
   console.log('Connected to the cloud TiDB database pool.');
-  initializeSchema();
 
   db.all = (query, params, callback) => {
     db.query(query, params, (err, results) => {
@@ -48,6 +47,8 @@ if (isTiDB) {
       callback(err, results ? results[0] : null);
     });
   };
+
+  initializeSchema();
 
 } else {
   const sqlite3 = require('sqlite3').verbose();
