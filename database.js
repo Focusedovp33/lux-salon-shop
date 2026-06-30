@@ -144,22 +144,34 @@ function createOrderItemsTable() {
 
   db.run(orderItemsQuery, [], (err) => {
     if (err) console.error('Error creating order_items table:', err.message);
-    else seedProducts();
+    else createSiteContentTable();
+  });
+}
+
+function createSiteContentTable() {
+  const siteContentQuery = `
+    CREATE TABLE IF NOT EXISTS site_content (
+      content_key VARCHAR(255) PRIMARY KEY,
+      content_value TEXT
+    )
+  `;
+
+  db.run(siteContentQuery, [], (err) => {
+    if (err) console.error('Error creating site_content table:', err.message);
+    else {
+      seedProducts();
+      seedSiteContent();
+    }
   });
 }
 
 function seedProducts() {
-  const countQuery = isTiDB 
-    ? "SELECT COUNT(*) as count FROM products" 
-    : "SELECT COUNT(*) as count FROM products";
-
-  db.get(countQuery, [], (err, row) => {
+  db.get("SELECT COUNT(*) as count FROM products", [], (err, row) => {
     if (err) {
       console.error('Error checking products count:', err.message);
       return;
     }
     
-    // MySQL returns COUNT(*) field or row.count
     const count = row ? (row.count !== undefined ? row.count : row['COUNT(*)']) : 0;
     
     if (count === 0) {
@@ -244,6 +256,52 @@ function seedProducts() {
           initialProducts[insertIndex],
           (err) => {
             if (err) console.error('Seeding error:', err.message);
+            insertIndex++;
+            insertNext();
+          }
+        );
+      }
+      insertNext();
+    }
+  });
+}
+
+function seedSiteContent() {
+  db.get("SELECT COUNT(*) as count FROM site_content", [], (err, row) => {
+    if (err) {
+      console.error('Error checking site_content count:', err.message);
+      return;
+    }
+
+    const count = row ? (row.count !== undefined ? row.count : row['COUNT(*)']) : 0;
+
+    if (count === 0) {
+      const defaultContent = [
+        ["logo_text", "ATELIER GABY"],
+        ["hero_title", "Atelier care,\nquietly\nrefined."],
+        ["hero_desc", "A premium collection of botanical styling oils, architectural pins, and organic formulas designed by Gaby Abou Khalil. Crafted to bring salon-grade discipline and natural glass shine to your daily ritual."],
+        ["hero_btn1", "Explore Products"],
+        ["hero_btn2", "The Story"],
+        ["hero_image_url", "https://images.unsplash.com/photo-1608248597481-496100c8c836?q=80&w=800&auto=format&fit=crop"],
+        ["about_title", "Three decades of\nquiet precision."],
+        ["about_desc", "We believe styling should never force hair into submission. Our formulas are small-batch treatments made to nourish hair while providing natural, flexible hold for an elegant, modern finish that lasts beyond the chair."],
+        ["footer_desc", "Curated cosmetic formulations and tools designed by Gaby Abou Khalil, Beirut partner salon."],
+        ["footer_address", "Sayde Church Street, Sin El Fil"],
+        ["footer_phone", "WhatsApp: +961 70 225 515"],
+        ["footer_email", "Email: gabyabouk73@gmail.com"]
+      ];
+
+      let insertIndex = 0;
+      function insertNext() {
+        if (insertIndex >= defaultContent.length) {
+          console.log('Seeded storefront content strings database.');
+          return;
+        }
+        db.run(
+          `INSERT INTO site_content (content_key, content_value) VALUES (?, ?)`,
+          defaultContent[insertIndex],
+          (err) => {
+            if (err) console.error('Seeding site content error:', err.message);
             insertIndex++;
             insertNext();
           }

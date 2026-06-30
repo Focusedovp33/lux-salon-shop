@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ATELIER GABY — Operations Portal</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
   <style>
-    body {
-      background-color: hsl(24, 10%, 8%);
-      color: hsl(30, 20%, 96%);
+    /* CMS Editor & Unlock Styles */
+    .locked-state {
       height: 100vh;
       display: flex;
       align-items: center;
@@ -77,36 +77,459 @@
       0% { left: -40%; }
       100% { left: 100%; }
     }
+
+    /* Tabs navigation */
+    .dashboard-tabs {
+      display: flex;
+      gap: 1.5rem;
+      border-bottom: 1px solid hsla(var(--border-color), 0.5);
+      margin-bottom: 3rem;
+    }
+    .dashboard-tab-btn {
+      background: none;
+      border: none;
+      color: hsla(var(--text-color), 0.6);
+      padding: 1rem 0;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.3s;
+    }
+    .dashboard-tab-btn:hover {
+      color: hsl(var(--text-color));
+    }
+    .dashboard-tab-btn.active {
+      color: hsl(var(--primary-color));
+    }
+    .dashboard-tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background-color: hsl(var(--primary-color));
+    }
+    .tab-content-panel {
+      display: none;
+    }
+    .tab-content-panel.active {
+      display: block;
+    }
+
+    /* CMS settings form grid */
+    .cms-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    @media(max-width:768px) {
+      .cms-form-grid { grid-template-columns: 1fr; }
+    }
+    .cms-form-card {
+      background-color: hsl(var(--card-bg));
+      border: 1px solid hsla(var(--border-color), 0.5);
+      border-radius: 4px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .cms-form-card h4 {
+      font-size: 1.1rem;
+      border-bottom: 1px solid hsla(var(--border-color), 0.3);
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .cms-textarea {
+      min-height: 100px;
+      resize: vertical;
+      font-family: inherit;
+      padding: 0.8rem;
+      border: 1px solid hsla(var(--border-color), 0.6);
+      background-color: hsl(var(--white));
+      color: hsl(var(--text-color));
+      border-radius: 4px;
+      outline: none;
+      font-size: 0.9rem;
+      transition: border-color 0.3s;
+    }
+    .cms-textarea:focus {
+      border-color: hsl(var(--primary-color));
+    }
+
+    /* Product Modal Form Overlay */
+    .product-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s var(--transition-bezier);
+    }
+    .product-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .product-modal-box {
+      background-color: hsl(var(--bg-color));
+      border: 1px solid hsla(var(--border-color), 0.5);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 650px;
+      border-radius: 8px;
+      overflow-y: auto;
+      max-height: 90vh;
+      transform: scale(0.9);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .product-modal.active .product-modal-box {
+      transform: scale(1);
+    }
+    .product-modal-form {
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    .product-modal-form .form-group--full {
+      grid-column: 1 / -1;
+    }
+    .product-modal-footer {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
   </style>
 </head>
 <body>
-  <div class="maintenance-container">
-    <span class="rule-label" style="margin-bottom: 1rem;"><i></i>IV &middot; Administration</span>
-    <h1 class="serif-font" style="font-size: 2.2rem; margin-bottom: 1rem;">Ledger Offline<span class="status-dot"></span></h1>
-    <p style="color: rgba(255,255,255,0.6); font-size: 0.95rem; line-height: 1.6;">
-      The administrative operations panel is undergoing structured synchronization upgrades to connect database inventory, text CMS, and pricing tables.
-    </p>
-    <div class="progress-bar"></div>
-    <form id="unlock-form">
-      <input type="password" class="lock-input" placeholder="ENTER ACCESS KEY" id="passkey" autocomplete="off">
-    </form>
+
+  <!-- UNLOCK STATE (MAINTENANCE PAGE) -->
+  <div class="locked-state" id="locked-state-view">
+    <div class="maintenance-container">
+      <span class="rule-label" style="margin-bottom: 1rem;"><i></i>IV &middot; Administration</span>
+      <h1 class="serif-font" style="font-size: 2.2rem; margin-bottom: 1rem;">Ledger Offline<span class="status-dot"></span></h1>
+      <p style="color: rgba(255,255,255,0.6); font-size: 0.95rem; line-height: 1.6;">
+        The administrative operations panel is undergoing structured synchronization upgrades to connect database inventory, text CMS, and pricing tables.
+      </p>
+      <div class="progress-bar"></div>
+      <form id="unlock-form">
+        <input type="password" class="lock-input" placeholder="ENTER ACCESS KEY" id="passkey" autocomplete="off" required>
+      </form>
+    </div>
   </div>
 
-  <script>
-    document.getElementById('unlock-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = document.getElementById('passkey').value;
-      if (val === 'gaby123') { // simple placeholder passcode
-        alert('Access Key Accepted. Ledger system unlocked.');
-        // We will restore dashboard functionality later
-      } else {
-        document.getElementById('passkey').value = '';
-        document.getElementById('passkey').style.borderColor = '#c94c4c';
-        setTimeout(() => {
-          document.getElementById('passkey').style.borderColor = 'rgba(255, 255, 255, 0.2)';
-        }, 1000);
-      }
-    });
-  </script>
+  <!-- THE ACTIVE DASHBOARD CONTENT (HIDDEN BY DEFAULT) -->
+  <div id="unlocked-dashboard-view" style="display: none; width: 100%;">
+    <!-- NAVIGATION -->
+    <header class="nav">
+      <div class="nav__inner">
+        <a href="index.html" class="logo">
+          ATELIER <span>GABY</span>
+        </a>
+        <nav class="nav__menu">
+          <a href="index.html" class="nav__link">Storefront</a>
+          <a href="dashboard.html" class="nav__link" style="color: hsl(var(--primary-color)); font-weight: 600;">Dashboard</a>
+        </nav>
+        <div class="nav__actions">
+          <button class="btn btn--line" id="lock-dashboard-btn" style="padding: 0.6rem 1.2rem; font-size: 0.75rem; border-radius: 4px;">
+            Lock Panel
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main style="padding-top: 120px; padding-bottom: 6rem;">
+      <div class="container">
+        
+        <!-- HEADER -->
+        <div class="dashboard-head">
+          <div>
+            <span class="rule-label"><i></i>IV &middot; Operations</span>
+            <h1 class="serif-font" style="font-size: 3rem;">Atelier Control Panel</h1>
+            <p>Real-time analytics, storefront copy editor, pricing, and product catalogs.</p>
+          </div>
+        </div>
+
+        <!-- TABS MENU -->
+        <div class="dashboard-tabs">
+          <button class="dashboard-tab-btn active" data-target="tab-analytics">Analytics & Orders</button>
+          <button class="dashboard-tab-btn" data-target="tab-inventory">Catalog & Pricing</button>
+          <button class="dashboard-tab-btn" data-target="tab-cms">Storefront Copy</button>
+        </div>
+
+        <!-- TAB 1: ANALYTICS & ORDERS -->
+        <div class="tab-content-panel active" id="tab-analytics">
+          <!-- METRICS GRID -->
+          <section class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Total Revenue</span>
+              <h2 class="metric-value" id="stat-revenue">$0.00</h2>
+              <span class="metric-trend text-success">Active Volume</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Completed Orders</span>
+              <h2 class="metric-value" id="stat-orders">0</h2>
+              <span class="metric-trend">Lifetime sales log</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Pending Reviews</span>
+              <h2 class="metric-value" id="stat-pending">0</h2>
+              <span class="metric-trend text-warn">Requires packaging</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Low Stock Alerts</span>
+              <h2 class="metric-value" id="stat-low-stock">0</h2>
+              <span class="metric-trend text-danger">Replenish soon</span>
+            </div>
+          </section>
+
+          <!-- SVG CHART -->
+          <section class="dashboard-section" style="margin-bottom: 3rem;">
+            <div class="dashboard-section__head">
+              <h3 class="serif-font">Sales Volume Trend</h3>
+            </div>
+            <div class="chart-container">
+              <svg id="sales-chart" viewBox="0 0 1000 350" class="sales-chart">
+                <defs>
+                  <linearGradient id="chart-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="hsl(var(--primary-color))" stop-opacity="0.3" />
+                    <stop offset="100%" stop-color="hsl(var(--primary-color))" stop-opacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <line x1="50" y1="50" x2="950" y2="50" stroke="var(--chart-grid)" stroke-width="1" stroke-dasharray="5 5" />
+                <line x1="50" y1="130" x2="950" y2="130" stroke="var(--chart-grid)" stroke-width="1" stroke-dasharray="5 5" />
+                <line x1="50" y1="210" x2="950" y2="210" stroke="var(--chart-grid)" stroke-width="1" stroke-dasharray="5 5" />
+                <line x1="50" y1="290" x2="950" y2="290" stroke="var(--chart-grid)" stroke-width="2" />
+                <path id="chart-area-path" d="" fill="url(#chart-grad)" />
+                <path id="chart-line-path" d="" fill="none" stroke="hsl(var(--primary-color))" stroke-width="3" />
+                <g id="chart-dots"></g>
+                <g id="chart-labels-x"></g>
+              </svg>
+            </div>
+          </section>
+
+          <!-- TRANSACTIONS LIST -->
+          <section class="dashboard-section table-wrapper">
+            <div class="dashboard-section__head">
+              <h3 class="serif-font">Recent Bookings Log</h3>
+            </div>
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Products</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-table-body">
+                <tr>
+                  <td colspan="6" style="text-align: center; padding: 2rem; color: hsla(var(--text-color), 0.5);">
+                    Loading transactions...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- TAB 2: CATALOG & PRICING -->
+        <div class="tab-content-panel" id="tab-inventory">
+          <section class="dashboard-section table-wrapper">
+            <div class="dashboard-section__head">
+              <h3 class="serif-font">Catalog & Pricing Manager</h3>
+              <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Click edit on any product to update details, images, and prices.</p>
+            </div>
+            <table class="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>In Stock</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2rem; color: hsla(var(--text-color), 0.5);">
+                    Loading catalog details...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- TAB 3: STOREFRONT COPY EDITOR -->
+        <div class="tab-content-panel" id="tab-cms">
+          <form id="cms-editor-form" class="cms-form-grid">
+            
+            <!-- Brand & Navigation -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Brand Identity</h4>
+              <div class="form-group">
+                <label for="input-logo_text">Header Logo Text</label>
+                <input type="text" id="input-logo_text" required>
+              </div>
+            </div>
+
+            <!-- Hero Settings -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Hero Billboard Copy</h4>
+              <div class="form-group">
+                <label for="input-hero_title">Hero Headline Text (Use \n for breaks)</label>
+                <textarea id="input-hero_title" class="cms-textarea" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-hero_desc">Hero Subtext Description</label>
+                <textarea id="input-hero_desc" class="cms-textarea" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-hero_image_url">Hero Image URL</label>
+                <input type="text" id="input-hero_image_url" required>
+              </div>
+            </div>
+
+            <!-- Story Settings -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Philosophy & Story Section</h4>
+              <div class="form-group">
+                <label for="input-about_title">Philosophy Headline Text</label>
+                <textarea id="input-about_title" class="cms-textarea" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-about_desc">Philosophy Paragraph Text</label>
+                <textarea id="input-about_desc" class="cms-textarea" required></textarea>
+              </div>
+            </div>
+
+            <!-- Footer & Contact -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Footer Branding & Address</h4>
+              <div class="form-group">
+                <label for="input-footer_desc">Footer Tagline</label>
+                <textarea id="input-footer_desc" class="cms-textarea" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-footer_address">Physical Address</label>
+                <input type="text" id="input-footer_address" required>
+              </div>
+              <div class="form-group">
+                <label for="input-footer_phone">WhatsApp Contact Number</label>
+                <input type="text" id="input-footer_phone" required>
+              </div>
+              <div class="form-group">
+                <label for="input-footer_email">Inquiry Email</label>
+                <input type="email" id="input-footer_email" required>
+              </div>
+            </div>
+
+            <!-- Submit Button (Full Width) -->
+            <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn btn--solid" style="padding: 1.1rem 3rem;">
+                Publish Storefront Changes
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- PRODUCT EDIT MODAL -->
+  <div class="product-modal" id="product-edit-modal">
+    <div class="product-modal-box">
+      <div class="checkout-box__head">
+        <h3 class="serif-font" style="font-size: 1.4rem;">Edit Product Catalog</h3>
+        <button class="icon-btn" id="product-modal-close" aria-label="Close product editor">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form class="product-modal-form" id="product-modal-form">
+        <input type="hidden" id="edit-prod-id">
+        
+        <div class="form-group">
+          <label for="edit-prod-name">Product Name</label>
+          <input type="text" id="edit-prod-name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prod-tagline">Tagline</label>
+          <input type="text" id="edit-prod-tagline">
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prod-price">Retail Price ($)</label>
+          <input type="number" id="edit-prod-price" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prod-inventory">Inventory Count</label>
+          <input type="number" id="edit-prod-inventory" min="0" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prod-category">Category</label>
+          <input type="text" id="edit-prod-category">
+        </div>
+
+        <div class="form-group">
+          <label for="edit-prod-featured">Display Option</label>
+          <select id="edit-prod-featured" class="order-actions-select" style="width: 100%; padding: 0.9rem;">
+            <option value="1">Featured Product</option>
+            <option value="0">Standard Catalog Item</option>
+          </select>
+        </div>
+
+        <div class="form-group form-group--full">
+          <label for="edit-prod-desc">Description</label>
+          <textarea id="edit-prod-desc" class="cms-textarea" required></textarea>
+        </div>
+
+        <div class="form-group form-group--full">
+          <label for="edit-prod-image">Primary Image URL</label>
+          <input type="text" id="edit-prod-image" required>
+        </div>
+
+        <div class="form-group form-group--full">
+          <label for="edit-prod-sec-image">Secondary Image URL (Hover-reveal)</label>
+          <input type="text" id="edit-prod-sec-image">
+        </div>
+
+        <div class="product-modal-footer">
+          <button type="button" class="btn btn--line" id="btn-cancel-prod-edit" style="padding: 0.8rem 1.8rem;">Cancel</button>
+          <button type="submit" class="btn btn--solid" style="padding: 0.8rem 2.2rem;">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/dashboard.js"></script>
 </body>
 </html>

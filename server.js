@@ -8,6 +8,16 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Simple Auth Middleware
+const checkAuth = (req, res, next) => {
+  const key = req.headers['x-access-key'];
+  if (key === 'gaby123') {
+    next();
+  } else {
+    res.status(401).json({ error: 'Unauthorized: Invalid access key.' });
+  }
+};
+
 // Helper to run DB queries as promises
 const dbQuery = (query, params = []) => {
   return new Promise((resolve, reject) => {
@@ -36,6 +46,8 @@ const dbGet = (query, params = []) => {
   });
 };
 
+// --- E-COMMERCE PRODUCTS APIs ---
+
 // 1. Get all products
 app.get('/api/products', async (req, res) => {
   try {
@@ -56,8 +68,6 @@ app.post('/api/checkout', async (req, res) => {
   }
 
   try {
-    // Start transaction logic sequentially
-    // Insert the main order record
     const orderResult = await dbRun(
       `INSERT INTO orders (customer_name, customer_email, customer_phone, total_price) 
        VALUES (?, ?, ?, ?)`,
@@ -65,7 +75,6 @@ app.post('/api/checkout', async (req, res) => {
     );
     const orderId = orderResult.id;
 
-    // Insert order items and update inventory
     for (const item of items) {
       await dbRun(
         `INSERT INTO order_items (order_id, product_id, quantity, price) 
@@ -73,7 +82,6 @@ app.post('/api/checkout', async (req, res) => {
         [orderId, item.id, item.qty, item.price]
       );
 
-      // Deduct inventory
       await dbRun(
         `UPDATE products SET inventory = MAX(0, inventory - ?) WHERE id = ?`,
         [item.qty, item.id]
@@ -87,7 +95,47 @@ app.post('/api/checkout', async (req, res) => {
   }
 });
 
-// 3. Admin: Get statistics for dashboard
+// --- SITE CONTENT (CMS) APIs ---
+
+// 3. Get all site copy configurations
+app.get('/api/content', async (req, res) => {
+  try {
+    const rows = await dbQuery("SELECT * FROM site_content");
+    // Convert array key-values to a single object: { logo_text: '...', hero_title: '...' }
+    const content = {};
+    rows.forEach(row => {
+      content[row.content_key] = row.content_value;
+    });
+    res.json(content);
+  } catch (error) {
+    console.error('Error fetching site content:', error);
+    res.status(500).json({ error: 'Failed to fetch site content.' });
+  }
+});
+
+// 4. Update site copy configurations (Admin only)
+app.post('/api/content', checkAuth, async (req, res) => {
+  const updates = req.body; // Expects object: { key: value, key2: value2 }
+  
+  try {
+    for (const key of Object.keys(updates)) {
+      await dbRun(
+        `INSERT INTO site_content (content_key, content_value) 
+         VALUES (?, ?) 
+         ON CONFLICT(content_key) DO UPDATE SET content_value = excluded.content_value`,
+        [key, updates[key]]
+      );
+    }
+    res.json({ success: true, message: 'Storefront copy updated successfully.' });
+  } catch (error) {
+    console.error('Error updating site content:', error);
+    res.status(500).json({ error: 'Failed to update site content.' });
+  }
+});
+
+// --- ADMIN / OPERATIONS OPERATIONS ---
+
+// 5. Admin: Get statistics for dashboard
 app.get('/api/admin/stats', async (req, res) => {
   try {
     const totalSalesRow = await dbGet("SELECT SUM(total_price) as total FROM orders WHERE status != 'cancelled'");
@@ -95,8 +143,6 @@ app.get('/api/admin/stats', async (req, res) => {
     const pendingOrdersRow = await dbGet("SELECT COUNT(*) as count FROM orders WHERE status = 'pending'");
     const lowInventoryRow = await dbGet("SELECT COUNT(*) as count FROM products WHERE inventory < 10");
     
-    // Monthly statistics for animated chart
-    // We group by date or order ID to make mockup dashboard look lively
     const ordersHistory = await dbQuery(`
       SELECT date(created_at) as order_date, SUM(total_price) as daily_sales, COUNT(*) as order_count 
       FROM orders 
@@ -119,12 +165,11 @@ app.get('/api/admin/stats', async (req, res) => {
   }
 });
 
-// 4. Admin: Get all orders
+// 6. Admin: Get all orders
 app.get('/api/admin/orders', async (req, res) => {
   try {
     const orders = await dbQuery("SELECT * FROM orders ORDER BY created_at DESC");
     
-    // For each order, fetch items details
     for (let order of orders) {
       order.items = await dbQuery(`
         SELECT oi.*, p.name as product_name 
@@ -141,8 +186,8 @@ app.get('/api/admin/orders', async (req, res) => {
   }
 });
 
-// 5. Admin: Update order status
-app.post('/api/admin/orders/:id/status', async (req, res) => {
+// 7. Admin: Update order status
+app.post('/api/admin/orders/:id/status', checkAuth, async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
 
@@ -162,28 +207,45 @@ app.post('/api/admin/orders/:id/status', async (req, res) => {
   }
 });
 
-// 6. Admin: Update product inventory
-app.post('/api/admin/products/:id/inventory', async (req, res) => {
+// 8. Admin: Update product details & inventory
+app.post('/api/admin/products/:id/update', checkAuth, async (req, res) => {
   const { id } = req.params;
-  const { inventory } = req.body;
+  const { name, tagline, description, price, image, secondary_image, category, inventory, featured } = req.body;
 
-  if (inventory === undefined || inventory < 0) {
-    return res.status(400).json({ error: 'Valid inventory count is required.' });
+  if (!name || price === undefined || inventory === undefined) {
+    return res.status(400).json({ error: 'Name, price, and inventory are required.' });
   }
 
   try {
-    const result = await dbRun("UPDATE products SET inventory = ? WHERE id = ?", [inventory, id]);
+    const result = await dbRun(
+      `UPDATE products 
+       SET name = ?, tagline = ?, description = ?, price = ?, image = ?, secondary_image = ?, category = ?, inventory = ?, featured = ? 
+       WHERE id = ?`,
+      [name, tagline, description, price, image, secondary_image, category, inventory, featured || 0, id]
+    );
+
     if (result.changes === 0) {
       return res.status(404).json({ error: 'Product not found.' });
     }
-    res.json({ success: true, message: `Inventory updated successfully.` });
+    res.json({ success: true, message: 'Product updated successfully.' });
   } catch (error) {
-    console.error('Error updating product inventory:', error);
-    res.status(500).json({ error: 'Failed to update inventory.' });
+    console.error('Error updating product details:', error);
+    res.status(500).json({ error: 'Failed to update product.' });
   }
 });
 
-// Start listening
+// Legacy backward-compatible inventory route
+app.post('/api/admin/products/:id/inventory', checkAuth, async (req, res) => {
+  const { id } = req.params;
+  const { inventory } = req.body;
+  try {
+    await dbRun("UPDATE products SET inventory = ? WHERE id = ?", [inventory, id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

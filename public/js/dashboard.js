@@ -1,32 +1,114 @@
 /* --- ATELIER GABY OPERATIONS CONTROLLER --- */
 
+let adminPasscode = '';
+let productsCatalog = [];
+
 document.addEventListener('DOMContentLoaded', () => {
-  loadDashboardData();
+  initUnlockCheck();
 });
 
-async function loadDashboardData() {
-  await Promise.all([
-    fetchStatsAndRenderChart(),
-    fetchOrders(),
-    fetchInventory()
-  ]);
+// 1. UNLOCK PANEL CHECK
+function initUnlockCheck() {
+  const unlockForm = document.getElementById('unlock-form');
+  const passkeyInput = document.getElementById('passkey');
+  const lockView = document.getElementById('locked-state-view');
+  const dashboardView = document.getElementById('unlocked-dashboard-view');
+  const lockBtn = document.getElementById('lock-dashboard-btn');
+
+  // Check if already unlocked in this session
+  const cachedKey = sessionStorage.getItem('admin_passkey');
+  if (cachedKey === 'gaby123') {
+    adminPasscode = cachedKey;
+    lockView.style.display = 'none';
+    dashboardView.style.display = 'block';
+    initDashboardPanel();
+  }
+
+  unlockForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const key = passkeyInput.value;
+    
+    if (key === 'gaby123') {
+      adminPasscode = key;
+      sessionStorage.setItem('admin_passkey', key);
+      
+      // Animate transition
+      lockView.style.opacity = '0';
+      setTimeout(() => {
+        lockView.style.display = 'none';
+        dashboardView.style.display = 'block';
+        dashboardView.style.opacity = '0';
+        // Fade in
+        setTimeout(() => {
+          dashboardView.style.opacity = '1';
+          dashboardView.style.transition = 'opacity 0.6s ease';
+        }, 50);
+        
+        initDashboardPanel();
+      }, 400);
+      showToast('Dashboard Access Authorized.');
+    } else {
+      passkeyInput.value = '';
+      passkeyInput.style.borderColor = '#c94c4c';
+      showToast('Invalid access key.');
+      setTimeout(() => {
+        passkeyInput.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+      }, 1000);
+    }
+  });
+
+  lockBtn.addEventListener('click', () => {
+    sessionStorage.removeItem('admin_passkey');
+    adminPasscode = '';
+    
+    dashboardView.style.display = 'none';
+    lockView.style.display = 'flex';
+    lockView.style.opacity = '1';
+    passkeyInput.value = '';
+    showToast('Dashboard Panel Locked.');
+  });
 }
 
-// 1. FETCH METRICS AND RENDER CUSTOM VECTOR CHART
-async function fetchStatsAndRenderChart() {
+// 2. INITIALIZE UNLOCKED OPERATIONS DASHBOARD
+function initDashboardPanel() {
+  initTabs();
+  loadAnalytics();
+  loadOrders();
+  loadInventory();
+  loadCmsForm();
+  initProductModal();
+}
+
+// 3. TABS SWITCHING
+function initTabs() {
+  const tabs = document.querySelectorAll('.dashboard-tab-btn');
+  const panels = document.querySelectorAll('.tab-content-panel');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.target;
+
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      document.getElementById(target).classList.add('active');
+    });
+  });
+}
+
+// 4. LOAD ANALYTICS & DRAW SVG SALES CHART
+async function loadAnalytics() {
   try {
     const res = await fetch('/api/admin/stats');
     if (!res.ok) throw new Error('Failed to fetch stats');
     const stats = await res.json();
 
-    // Populate Key Metrics
     document.getElementById('stat-revenue').textContent = `$${(stats.totalSales || 0).toFixed(2)}`;
     document.getElementById('stat-orders').textContent = stats.totalOrders || 0;
     document.getElementById('stat-pending').textContent = stats.pendingOrders || 0;
     document.getElementById('stat-low-stock').textContent = stats.lowStockProducts || 0;
 
-    // Compile chart points
-    // If no real database transactions are present yet, draw an elegant default trendline
     let points = [];
     if (stats.history && stats.history.length > 0) {
       points = stats.history.map(item => ({
@@ -34,7 +116,6 @@ async function fetchStatsAndRenderChart() {
         value: item.daily_sales
       }));
     } else {
-      // Mock history showing organic brand growth
       points = [
         { label: "Jun 24", value: 120 },
         { label: "Jun 25", value: 280 },
@@ -49,29 +130,26 @@ async function fetchStatsAndRenderChart() {
     renderSVGChart(points);
 
   } catch (error) {
-    console.error('Error fetching stats:', error);
-    showToast('Failed to load real-time analytics.');
+    console.error('Error loading analytics:', error);
+    showToast('Failed to load metrics.');
   }
 }
 
-// 2. RENDER THE PREMIUM SVG LINE CHART WITH GRADIENTS
 function renderSVGChart(points) {
-  const chartSvg = document.getElementById('sales-chart');
   const linePath = document.getElementById('chart-line-path');
   const areaPath = document.getElementById('chart-area-path');
   const dotsGroup = document.getElementById('chart-dots');
   const labelsGroup = document.getElementById('chart-labels-x');
 
-  // Clear past dynamic renders
   dotsGroup.innerHTML = '';
   labelsGroup.innerHTML = '';
 
-  const chartWidth = 900;  // drawing canvas boundaries (x: 50 to 950)
-  const chartHeight = 240; // drawing canvas boundaries (y: 50 to 290)
+  const chartWidth = 900;
+  const chartHeight = 240;
   const xStart = 50;
   const yBase = 290;
 
-  const maxVal = Math.max(...points.map(p => p.value), 100) * 1.1; // Add 10% spacing on top
+  const maxVal = Math.max(...points.map(p => p.value), 100) * 1.1;
   const stepX = chartWidth / (points.length - 1);
 
   let pathCoords = [];
@@ -80,9 +158,8 @@ function renderSVGChart(points) {
     const x = xStart + (index * stepX);
     const heightPercent = p.value / maxVal;
     const y = yBase - (heightPercent * chartHeight);
-    pathCoords.push({ x, y, label: p.label, value: p.value });
+    pathCoords.push({ x, y });
 
-    // 1. Draw Axis X Labels
     const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
     txt.setAttribute("x", x);
     txt.setAttribute("y", yBase + 25);
@@ -90,7 +167,6 @@ function renderSVGChart(points) {
     txt.textContent = p.label;
     labelsGroup.appendChild(txt);
 
-    // 2. Draw Interactive Dots
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     circle.setAttribute("cx", x);
     circle.setAttribute("cy", y);
@@ -100,40 +176,32 @@ function renderSVGChart(points) {
     circle.setAttribute("stroke-width", 2);
     circle.setAttribute("class", "chart-dot");
 
-    // Simple tooltip behavior
     circle.addEventListener('mouseenter', () => {
       showToast(`Sales: $${p.value.toFixed(2)} on ${p.label}`);
     });
     dotsGroup.appendChild(circle);
   });
 
-  // Compile Path strings
   let dLine = `M ${pathCoords[0].x} ${pathCoords[0].y}`;
   for(let i=1; i<pathCoords.length; i++) {
     dLine += ` L ${pathCoords[i].x} ${pathCoords[i].y}`;
   }
 
-  // Area path closes at base
   const dArea = `${dLine} L ${pathCoords[pathCoords.length - 1].x} ${yBase} L ${pathCoords[0].x} ${yBase} Z`;
 
-  // Apply to SVG
   linePath.setAttribute('d', dLine);
   areaPath.setAttribute('d', dArea);
 
-  // Trigger CSS stroke animation
   const length = linePath.getTotalLength();
   linePath.style.strokeDasharray = length;
   linePath.style.strokeDashoffset = length;
-  
-  // Force reflow
   linePath.getBoundingClientRect();
-  
-  linePath.style.transition = 'stroke-dashoffset 2s cubic-bezier(0.25, 1, 0.5, 1)';
+  linePath.style.transition = 'stroke-dashoffset 2.5s cubic-bezier(0.25, 1, 0.5, 1)';
   linePath.style.strokeDashoffset = '0';
 }
 
-// 3. FETCH AND POPULATE RECENT ORDERS LOG
-async function fetchOrders() {
+// 5. FETCH RECENT TRANSACTIONS
+async function loadOrders() {
   const container = document.getElementById('orders-table-body');
   try {
     const res = await fetch('/api/admin/orders');
@@ -147,7 +215,6 @@ async function fetchOrders() {
 
     container.innerHTML = '';
     orders.forEach(o => {
-      // Format items list
       const itemsList = o.items.map(item => `<li>${item.product_name} (x${item.quantity})</li>`).join('');
       
       const tr = document.createElement('tr');
@@ -177,7 +244,6 @@ async function fetchOrders() {
       container.appendChild(tr);
     });
 
-    // Wire up change events
     container.querySelectorAll('.order-actions-select').forEach(select => {
       select.addEventListener('change', async (e) => {
         const id = e.target.dataset.id;
@@ -188,7 +254,7 @@ async function fetchOrders() {
 
   } catch (error) {
     console.error('Error fetching orders:', error);
-    container.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem; color: #c94c4c;">Failed to load transactions history.</td></tr>`;
+    container.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem; color: #c94c4c;">Failed to load transactions.</td></tr>`;
   }
 }
 
@@ -196,89 +262,203 @@ async function updateOrderStatus(id, status) {
   try {
     const res = await fetch(`/api/admin/orders/${id}/status`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-access-key': adminPasscode
+      },
       body: JSON.stringify({ status })
     });
     if (!res.ok) throw new Error('Update failed');
     
     showToast(`Order #00${id} status updated to ${status}`);
-    
-    // Refresh stats and table to update totals & colors
-    loadDashboardData();
+    loadAnalytics();
+    loadOrders();
   } catch (err) {
     console.error(err);
-    showToast('Failed to update order status');
+    showToast('Failed to update status');
   }
 }
 
-// 4. FETCH AND POPULATE INVENTORY LEVEL ADJUSTER
-async function fetchInventory() {
+// 6. FETCH AND RENDER PRODUCT CATALOG FOR EDITING
+async function loadInventory() {
   const container = document.getElementById('products-table-body');
   try {
     const res = await fetch('/api/products');
     if (!res.ok) throw new Error('API failed');
-    const products = await res.json();
+    productsCatalog = await res.json();
 
     container.innerHTML = '';
-    products.forEach(p => {
+    productsCatalog.forEach(p => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><strong>${p.name}</strong><br><small style="color:hsla(var(--text-color),0.5);">${p.tagline}</small></td>
         <td>${p.category}</td>
+        <td><strong>$${p.price.toFixed(2)}</strong></td>
         <td>
           <span style="font-weight: 600;" class="${p.inventory < 10 ? 'text-danger' : ''}">
             ${p.inventory} units
           </span>
         </td>
         <td>
-          <div class="inventory-control-cell">
-            <input type="number" class="inventory-input" value="${p.inventory}" min="0" id="stock-val-${p.id}">
-            <button class="inventory-save-btn" data-id="${p.id}">Update</button>
-          </div>
+          <button class="inventory-save-btn edit-product-btn" data-id="${p.id}">Edit Item</button>
         </td>
       `;
       container.appendChild(tr);
     });
 
-    // Wire up update handlers
-    container.querySelectorAll('.inventory-save-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        const id = e.target.dataset.id;
-        const inputVal = parseInt(document.getElementById(`stock-val-${id}`).value);
-        if (isNaN(inputVal) || inputVal < 0) {
-          showToast('Please enter a valid stock amount.');
-          return;
-        }
-        await updateStock(id, inputVal);
+    container.querySelectorAll('.edit-product-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = parseInt(e.target.dataset.id);
+        const product = productsCatalog.find(p => p.id === id);
+        if (product) openProductModal(product);
       });
     });
 
   } catch (error) {
     console.error('Error loading inventory:', error);
-    container.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 2rem; color: #c94c4c;">Failed to load products inventory.</td></tr>`;
+    container.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #c94c4c;">Failed to load catalog.</td></tr>`;
   }
 }
 
-async function updateStock(id, newQty) {
-  try {
-    const res = await fetch(`/api/admin/products/${id}/inventory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inventory: newQty })
-    });
-    if (!res.ok) throw new Error('Inventory update failed');
+// 7. PRODUCT MODAL CONFIG & SAVE
+function initProductModal() {
+  const modal = document.getElementById('product-edit-modal');
+  const closeBtn = document.getElementById('product-modal-close');
+  const cancelBtn = document.getElementById('btn-cancel-prod-edit');
+  const form = document.getElementById('product-modal-form');
+
+  const closeModal = () => modal.classList.remove('active');
+
+  closeBtn.addEventListener('click', closeModal);
+  cancelBtn.addEventListener('click', closeModal);
+  
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('edit-prod-id').value;
     
-    showToast(`Inventory updated successfully.`);
-    loadDashboardData();
-  } catch (err) {
-    console.error(err);
-    showToast('Failed to update stock levels.');
+    const prodData = {
+      name: document.getElementById('edit-prod-name').value,
+      tagline: document.getElementById('edit-prod-tagline').value,
+      price: parseFloat(document.getElementById('edit-prod-price').value),
+      inventory: parseInt(document.getElementById('edit-prod-inventory').value),
+      category: document.getElementById('edit-prod-category').value,
+      featured: parseInt(document.getElementById('edit-prod-featured').value),
+      description: document.getElementById('edit-prod-desc').value,
+      image: document.getElementById('edit-prod-image').value,
+      secondary_image: document.getElementById('edit-prod-sec-image').value
+    };
+
+    try {
+      const res = await fetch(`/api/admin/products/${id}/update`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-access-key': adminPasscode
+        },
+        body: JSON.stringify(prodData)
+      });
+
+      if (!res.ok) throw new Error('Product update failed');
+      const result = await res.json();
+
+      if (result.success) {
+        showToast('Product updated successfully!');
+        closeModal();
+        loadInventory();
+        loadAnalytics(); // Reload metrics in case stock status shifted
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to update product details.');
+    }
+  });
+}
+
+function openProductModal(p) {
+  document.getElementById('edit-prod-id').value = p.id;
+  document.getElementById('edit-prod-name').value = p.name || '';
+  document.getElementById('edit-prod-tagline').value = p.tagline || '';
+  document.getElementById('edit-prod-price').value = p.price || 0;
+  document.getElementById('edit-prod-inventory').value = p.inventory || 0;
+  document.getElementById('edit-prod-category').value = p.category || '';
+  document.getElementById('edit-prod-featured').value = p.featured !== undefined ? p.featured : 0;
+  document.getElementById('edit-prod-desc').value = p.description || '';
+  document.getElementById('edit-prod-image').value = p.image || '';
+  document.getElementById('edit-prod-sec-image').value = p.secondary_image || '';
+
+  document.getElementById('product-edit-modal').classList.add('active');
+}
+
+// 8. FETCH AND POPULATE STOREFRONT COPY EDITOR FORM
+async function loadCmsForm() {
+  const form = document.getElementById('cms-editor-form');
+  try {
+    const res = await fetch('/api/content');
+    if (!res.ok) throw new Error('Failed to load content');
+    const content = await res.json();
+
+    // Loop through keys and populate values
+    Object.keys(content).forEach(key => {
+      const input = document.getElementById(`input-${key}`);
+      if (input) {
+        input.value = content[key];
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = form.querySelector('button[type="submit"]');
+      saveBtn.textContent = 'Publishing...';
+      saveBtn.disabled = true;
+
+      const updates = {};
+      const fields = [
+        'logo_text', 'hero_title', 'hero_desc', 'hero_image_url', 
+        'about_title', 'about_desc', 'footer_desc', 
+        'footer_address', 'footer_phone', 'footer_email'
+      ];
+
+      fields.forEach(f => {
+        const input = document.getElementById(`input-${f}`);
+        if (input) {
+          updates[f] = input.value;
+        }
+      });
+
+      try {
+        const postRes = await fetch('/api/content', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-access-key': adminPasscode
+          },
+          body: JSON.stringify(updates)
+        });
+
+        if (!postRes.ok) throw new Error('CMS save failed');
+        
+        showToast('Storefront updated successfully! Refresh your home page to see changes.');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to save storefront settings.');
+      } finally {
+        saveBtn.textContent = 'Publish Storefront Changes';
+        saveBtn.disabled = false;
+      }
+    });
+
+  } catch (error) {
+    console.error('Error loading CMS copy details:', error);
+    showToast('Failed to load site copy data.');
   }
 }
 
-// 5. HELPER UTILS
+// 9. HELPER UTILS
 function formatDate(dateStr) {
-  // Converts YYYY-MM-DD to "Jun 24" format
   const date = new Date(dateStr);
   if (isNaN(date)) return dateStr;
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -290,7 +470,7 @@ function formatDateTime(dateTimeStr) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-// 6. TOAST MESSENGER
+// 10. TOAST SYSTEM
 function showToast(message) {
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');

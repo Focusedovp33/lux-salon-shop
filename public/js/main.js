@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadProducts();
   initCart();
   initGallery();
+  loadCmsContent();
   document.getElementById('year-label').textContent = new Date().getFullYear();
 });
 
@@ -570,4 +571,45 @@ function showToast(message) {
     toast.classList.add('fade-out');
     toast.addEventListener('transitionend', () => toast.remove());
   }, 3000);
+}
+
+// 9. DYNAMIC CMS BINDINGS
+async function loadCmsContent() {
+  try {
+    const res = await fetch('/api/content');
+    if (!res.ok) throw new Error('CMS API failed');
+    const content = await res.json();
+
+    // Helper to safety inject text with line breaks
+    const setCmsText = (id, key) => {
+      const el = document.getElementById(id);
+      if (el && content[key]) {
+        el.innerHTML = content[key].replace(/\n/g, '<br>');
+      }
+    };
+
+    // Helper to safety inject image src
+    const setCmsImage = (id, key) => {
+      const el = document.getElementById(id);
+      if (el && content[key]) {
+        el.src = content[key];
+      }
+    };
+
+    // Bind all fields
+    setCmsText('cms-logo', 'logo_text');
+    setCmsText('cms-hero-title', 'hero_title');
+    setCmsText('cms-hero-desc', 'hero_desc');
+    setCmsImage('cms-hero-image', 'hero_image_url');
+    setCmsText('cms-about-title', 'about_title');
+    setCmsText('cms-about-desc', 'about_desc');
+    setCmsText('cms-footer-logo', 'logo_text');
+    setCmsText('cms-footer-desc', 'footer_desc');
+    setCmsText('cms-footer-address', 'footer_address');
+    setCmsText('cms-footer-phone', 'footer_phone');
+    setCmsText('cms-footer-email', 'footer_email');
+
+  } catch (error) {
+    console.error('Error loading storefront CMS content:', error);
+  }
 }
