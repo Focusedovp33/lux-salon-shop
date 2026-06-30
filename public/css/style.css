@@ -13,6 +13,8 @@
   --transition-bezier: cubic-bezier(0.25, 1, 0.5, 1);
   --shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
   --blur: blur(12px);
+  /* Light mode: Gold to Deep Charcoal */
+  --title-gradient: linear-gradient(135deg, #c59728 0%, #1e1b18 100%);
 }
 
 /* Dark Mode Variables */
@@ -23,6 +25,8 @@
   --card-bg: 24, 8%, 15%;
   --border-color: 24, 8%, 20%;
   --shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+  /* Dark mode: Gold to Clean White */
+  --title-gradient: linear-gradient(135deg, #dfba5c 0%, #ffffff 100%);
 }
 
 * {
@@ -236,7 +240,7 @@ header.nav.scrolled .nav__inner {
   font-size: clamp(2.2rem, 5.5vw, 5.5rem);
   line-height: 1.05;
   margin-bottom: 2rem;
-  background: linear-gradient(135deg, #dfba5c 0%, #ffffff 100%);
+  background: var(--title-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -354,7 +358,7 @@ header.nav.scrolled .nav__inner {
 .section__title {
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1.15;
-  background: linear-gradient(135deg, #dfba5c 0%, #ffffff 100%);
+  background: var(--title-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
