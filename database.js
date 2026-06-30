@@ -23,6 +23,10 @@ if (isTiDB) {
     keepAliveInitialDelay: 10000
   });
 
+  db.on('error', (err) => {
+    console.error('TiDB Pool Connection Error:', err.message);
+  });
+
   console.log('Connected to the cloud TiDB database pool.');
   initializeSchema();
 
