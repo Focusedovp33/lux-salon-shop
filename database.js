@@ -6,7 +6,7 @@ const isTiDB = !!process.env.TIDB_HOST;
 
 if (isTiDB) {
   const mysql = require('mysql2');
-  db = mysql.createConnection({
+  db = mysql.createPool({
     host: process.env.TIDB_HOST,
     port: process.env.TIDB_PORT || 4000,
     user: process.env.TIDB_USER,
@@ -15,17 +15,16 @@ if (isTiDB) {
     ssl: {
       minVersion: 'TLSv1.2',
       rejectUnauthorized: true
-    }
+    },
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000
   });
 
-  db.connect((err) => {
-    if (err) {
-      console.error('TiDB connection error:', err.message);
-    } else {
-      console.log('Connected to the cloud TiDB database.');
-      initializeSchema();
-    }
-  });
+  console.log('Connected to the cloud TiDB database pool.');
+  initializeSchema();
 
   db.all = (query, params, callback) => {
     db.query(query, params, (err, results) => {
