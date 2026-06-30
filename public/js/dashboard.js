@@ -79,6 +79,7 @@ function initDashboardPanel() {
   initProductModal();
   loadGallery();
   initGalleryModal();
+  initFileUploaders();
 }
 
 // 3. TABS SWITCHING
@@ -595,4 +596,55 @@ function openGalleryModal(item) {
   document.getElementById('edit-gal-thumb').value = item.thumb || '';
 
   document.getElementById('gallery-edit-modal').classList.add('active');
+}
+
+// 12. DUAL FILE UPLOADS
+function initFileUploaders() {
+  document.addEventListener('change', async (e) => {
+    if (e.target && e.target.classList.contains('file-uploader-input')) {
+      const fileInput = e.target;
+      const targetInputId = fileInput.dataset.target;
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const targetTextEl = document.getElementById(targetInputId);
+      if (!targetTextEl) return;
+
+      const labelEl = fileInput.parentElement;
+      const originalText = labelEl.childNodes[0].textContent;
+      labelEl.childNodes[0].textContent = "Uploading...";
+      labelEl.style.pointerEvents = 'none';
+      labelEl.style.opacity = '0.7';
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/admin/upload', {
+          method: 'POST',
+          headers: {
+            'x-access-key': adminPasscode
+          },
+          body: formData
+        });
+
+        if (!res.ok) throw new Error('File upload failed');
+        const data = await res.json();
+
+        if (data.success && data.url) {
+          targetTextEl.value = data.url;
+          targetTextEl.dispatchEvent(new Event('input', { bubbles: true }));
+          showToast('Media file uploaded successfully!');
+        }
+      } catch (error) {
+        console.error(error);
+        showToast('Failed to upload file from device.');
+      } finally {
+        labelEl.childNodes[0].textContent = originalText;
+        labelEl.style.pointerEvents = 'auto';
+        labelEl.style.opacity = '1';
+        fileInput.value = '';
+      }
+    }
+  });
 }

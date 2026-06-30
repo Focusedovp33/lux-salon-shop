@@ -405,7 +405,13 @@
               </div>
               <div class="form-group">
                 <label for="input-hero_image_url">Hero Image URL</label>
-                <input type="text" id="input-hero_image_url" required>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                  <input type="text" id="input-hero_image_url" required style="flex: 1;">
+                  <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                    Browse...
+                    <input type="file" class="file-uploader-input" data-target="input-hero_image_url" style="display: none;" accept="image/*,video/*">
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -540,12 +546,24 @@
 
         <div class="form-group form-group--full">
           <label for="edit-prod-image">Primary Image URL</label>
-          <input type="text" id="edit-prod-image" required>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <input type="text" id="edit-prod-image" required style="flex: 1;">
+            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+              Browse...
+              <input type="file" class="file-uploader-input" data-target="edit-prod-image" style="display: none;" accept="image/*">
+            </label>
+          </div>
         </div>
 
         <div class="form-group form-group--full">
           <label for="edit-prod-sec-image">Secondary Image URL (Hover-reveal)</label>
-          <input type="text" id="edit-prod-sec-image">
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <input type="text" id="edit-prod-sec-image" style="flex: 1;">
+            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+              Browse...
+              <input type="file" class="file-uploader-input" data-target="edit-prod-sec-image" style="display: none;" accept="image/*">
+            </label>
+          </div>
         </div>
 
         <div class="product-modal-footer">
@@ -591,12 +609,24 @@
 
         <div class="form-group">
           <label for="edit-gal-url">Direct Media URL (The image/video source)</label>
-          <input type="text" id="edit-gal-url" required>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <input type="text" id="edit-gal-url" required style="flex: 1;">
+            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+              Browse...
+              <input type="file" class="file-uploader-input" data-target="edit-gal-url" style="display: none;" accept="image/*,video/*">
+            </label>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="edit-gal-thumb">Thumbnail Cover Image URL</label>
-          <input type="text" id="edit-gal-thumb" required>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <input type="text" id="edit-gal-thumb" required style="flex: 1;">
+            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+              Browse...
+              <input type="file" class="file-uploader-input" data-target="edit-gal-thumb" style="display: none;" accept="image/*">
+            </label>
+          </div>
         </div>
 
         <div class="product-modal-footer">
