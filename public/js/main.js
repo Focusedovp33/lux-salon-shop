@@ -393,8 +393,8 @@ async function loadCmsContent() {
     // ── Hero card frame (floating image on the right) ──
     const heroFrame = document.getElementById('hero-frame');
     if (heroFrame) {
-      if (content['hero_image_url']) {
-        const url = content['hero_image_url'];
+      if (content['hero_feature_url']) {
+        const url = content['hero_feature_url'];
         if (isVideoUrl(url)) {
           heroFrame.innerHTML = `<video src="${url}" autoplay loop muted playsinline
             style="width:100%;height:100%;object-fit:cover;"></video>`;
@@ -411,7 +411,7 @@ async function loadCmsContent() {
                 d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0
                    012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
-            <p style="color:rgba(255,255,255,0.5);">Hero image</p>
+            <p style="color:rgba(255,255,255,0.5);">Feature Card Image</p>
             <small style="color:rgba(255,255,255,0.3);">Upload from Dashboard → Storefront Copy</small>
           </div>`;
       }

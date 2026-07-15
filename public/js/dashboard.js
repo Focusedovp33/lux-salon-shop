@@ -256,7 +256,7 @@ async function loadCmsForm() {
 
     // List of CMS keys to look for and bind
     const fields = [
-      'logo_text', 'hero_title', 'hero_desc', 'hero_image_url', 
+      'logo_text', 'hero_title', 'hero_desc', 'hero_image_url', 'hero_feature_url',
       'intro_title', 'intro_desc1', 'intro_desc2', 'intro_bridal_photo', 'intro_certificates_photo',
       'hours_summer_title', 'hours_summer_line1', 'hours_summer_line2', 'hours_summer_line3',
       'hours_winter_title', 'hours_winter_line1', 'hours_winter_line2', 'hours_winter_line3',
@@ -472,8 +472,21 @@ function openGalleryModal(item) {
   document.getElementById('gallery-edit-modal').classList.add('active');
 }
 
-// 10. DUAL FILE UPLOADS
+// 10. DUAL FILE UPLOADS & MEDIA CLEARING
 function initFileUploaders() {
+  // Handle click on Clear/Delete media buttons
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.classList.contains('clear-media-btn')) {
+      const targetInputId = e.target.dataset.target;
+      const targetTextEl = document.getElementById(targetInputId);
+      if (targetTextEl) {
+        targetTextEl.value = '';
+        targetTextEl.dispatchEvent(new Event('input', { bubbles: true }));
+        showToast('Image cleared! Click "Publish Storefront Changes" to save.');
+      }
+    }
+  });
+
   document.addEventListener('change', async (e) => {
     if (e.target && e.target.classList.contains('file-uploader-input')) {
       const fileInput = e.target;

@@ -322,13 +322,25 @@
                 <textarea id="input-hero_desc" class="cms-textarea" required></textarea>
               </div>
               <div class="form-group">
-                <label for="input-hero_image_url">Hero Image/Video URL</label>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                  <input type="text" id="input-hero_image_url" required style="flex: 1;">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                <label for="input-hero_image_url">Hero Background Image/Video (behind everything)</label>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <input type="text" id="input-hero_image_url" style="flex: 1;" placeholder="No image/video uploaded">
+                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
                     Browse...
                     <input type="file" class="file-uploader-input" data-target="input-hero_image_url" style="display: none;" accept="image/*,video/*">
                   </label>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_image_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="input-hero_feature_url">Hero Feature Card Image/Video (floating card on right)</label>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <input type="text" id="input-hero_feature_url" style="flex: 1;" placeholder="No image/video uploaded">
+                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                    Browse...
+                    <input type="file" class="file-uploader-input" data-target="input-hero_feature_url" style="display: none;" accept="image/*,video/*">
+                  </label>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_feature_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
                 </div>
               </div>
             </div>
@@ -350,22 +362,24 @@
               </div>
               <div class="form-group">
                 <label for="input-intro_bridal_photo">Bridal Photo Showcase (Media Insert)</label>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                  <input type="text" id="input-intro_bridal_photo" required style="flex: 1;">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <input type="text" id="input-intro_bridal_photo" style="flex: 1;" placeholder="No image/video uploaded">
+                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
                     Browse...
                     <input type="file" class="file-uploader-input" data-target="input-intro_bridal_photo" style="display: none;" accept="image/*,video/*">
                   </label>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_bridal_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
                 </div>
               </div>
               <div class="form-group">
                 <label for="input-intro_certificates_photo">Expert Certificates Photo (Media Insert)</label>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                  <input type="text" id="input-intro_certificates_photo" required style="flex: 1;">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <input type="text" id="input-intro_certificates_photo" style="flex: 1;" placeholder="No image/video uploaded">
+                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
                     Browse...
                     <input type="file" class="file-uploader-input" data-target="input-intro_certificates_photo" style="display: none;" accept="image/*,video/*">
                   </label>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_certificates_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
                 </div>
               </div>
             </div>

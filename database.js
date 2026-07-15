@@ -129,6 +129,7 @@ function seedSiteContent() {
     ['hero_btn1', 'Explore Services'],
     ['hero_btn2', 'The Story'],
     ['hero_image_url', ''],
+    ['hero_feature_url', ''],
     ['intro_title', 'Where Experience Meets Passion'],
     ['intro_desc1', 'With over 30 years in the beauty industry, Gaby has built a reputation for delivering exceptional results with care, creativity, and professionalism. Through years of dedication, continuous education, and working with a wide range of clients, they have grown from a passionate stylist to an advanced hairstylist, earning recognition for their expertise and commitment to excellence.'],
     ['intro_desc2', 'Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience—because great hair starts with someone you can trust.'],
