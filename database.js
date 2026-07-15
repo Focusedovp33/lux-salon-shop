@@ -120,55 +120,66 @@ function clearExternalMediaUrls() {
 }
 
 function seedSiteContent() {
-  db.run('DELETE FROM site_content', [], () => {
-    const defaultContent = [
-      ['logo_text', 'ATELIER GABY'],
-      ['hero_title', 'Atelier care,\nquietly\nrefined.'],
-      ['hero_desc', 'Where Experience Meets Passion. Professional styling and haircare services designed by Gaby Abou Khalil, tailored to bring salon-grade discipline and natural glass shine to your hair.'],
-      ['hero_btn1', 'Explore Services'],
-      ['hero_btn2', 'The Story'],
-      ['hero_image_url', ''],
-      ['intro_title', 'Where Experience Meets Passion'],
-      ['intro_desc1', 'With over 30 years in the beauty industry, Gaby has built a reputation for delivering exceptional results with care, creativity, and professionalism. Through years of dedication, continuous education, and working with a wide range of clients, they have grown from a passionate stylist to an advanced hairstylist, earning recognition for their expertise and commitment to excellence.'],
-      ['intro_desc2', 'Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience—because great hair starts with someone you can trust.'],
-      ['intro_bridal_photo', ''],
-      ['intro_certificates_photo', ''],
-      ['hours_summer_title', 'Summer schedule'],
-      ['hours_summer_line1', 'Mon-sat 8:00am - 7:00pm'],
-      ['hours_summer_line2', 'Sunday 8:00am - 12:00pm'],
-      ['hours_summer_line3', 'Wednesday Closed'],
-      ['hours_winter_title', 'Winter Schedule'],
-      ['hours_winter_line1', 'Mon-Sat 8:00am - 7:00pm'],
-      ['hours_winter_line2', 'Hours may differ due to occasions'],
-      ['hours_winter_line3', 'Sunday Closed'],
-      ['address_title', 'Address'],
-      ['address_line1', 'Sayde Church Street'],
-      ['address_line2', 'Facing Hypco Station'],
-      ['address_line3', 'Sin El Fil, Beirut, Lebanon'],
-      ['address_map_link', 'https://www.google.com/maps/search/?api=1&query=Sayde+Church+Street+Sin+El+Fil+Beirut+Lebanon'],
-      ['credentials_title', 'Credentials'],
-      ['credentials_instagram', 'gaby_aboukhalil'],
-      ['credentials_facebook', 'Gaby Abou Khalil'],
-      ['contact_title', 'Contact info: for reservation'],
-      ['contact_phone', '+961 1 489 887'],
-      ['contact_whatsapp', '+961 70 225 515'],
-      ['contact_email', 'gabyabouk73@gmail.com'],
-      ['footer_desc', 'Curated cosmetic formulations and tools designed by Gaby Abou Khalil, Beirut partner salon.'],
-      ['footer_address', 'Sayde Church Street, Sin El Fil'],
-      ['footer_phone', 'WhatsApp: +961 70 225 515'],
-      ['footer_email', 'Email: gabyabouk73@gmail.com']
-    ];
-    let i = 0;
-    function next() {
-      if (i >= defaultContent.length) { console.log('Seeded site content.'); return; }
-      db.run('INSERT INTO site_content (content_key, content_value) VALUES (?, ?)', defaultContent[i], (err) => {
-        if (err) console.error('Seeding site content error:', err.message);
-        i++; next();
-      });
+  // IMPORTANT: Use INSERT OR IGNORE — never overwrite existing data.
+  // This means admin changes (uploaded images, edited text) persist across restarts.
+  const defaultContent = [
+    ['logo_text', 'ATELIER GABY'],
+    ['hero_title', 'Atelier care,\nquietly\nrefined.'],
+    ['hero_desc', 'Where Experience Meets Passion. Professional styling and haircare services designed by Gaby Abou Khalil, tailored to bring salon-grade discipline and natural glass shine to your hair.'],
+    ['hero_btn1', 'Explore Services'],
+    ['hero_btn2', 'The Story'],
+    ['hero_image_url', ''],
+    ['intro_title', 'Where Experience Meets Passion'],
+    ['intro_desc1', 'With over 30 years in the beauty industry, Gaby has built a reputation for delivering exceptional results with care, creativity, and professionalism. Through years of dedication, continuous education, and working with a wide range of clients, they have grown from a passionate stylist to an advanced hairstylist, earning recognition for their expertise and commitment to excellence.'],
+    ['intro_desc2', 'Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience—because great hair starts with someone you can trust.'],
+    ['intro_bridal_photo', ''],
+    ['intro_certificates_photo', ''],
+    ['hours_summer_title', 'Summer schedule'],
+    ['hours_summer_line1', 'Mon-sat 8:00am - 7:00pm'],
+    ['hours_summer_line2', 'Sunday 8:00am - 12:00pm'],
+    ['hours_summer_line3', 'Wednesday Closed'],
+    ['hours_winter_title', 'Winter Schedule'],
+    ['hours_winter_line1', 'Mon-Sat 8:00am - 7:00pm'],
+    ['hours_winter_line2', 'Hours may differ due to occasions'],
+    ['hours_winter_line3', 'Sunday Closed'],
+    ['address_title', 'Address'],
+    ['address_line1', 'Sayde Church Street'],
+    ['address_line2', 'Facing Hypco Station'],
+    ['address_line3', 'Sin El Fil, Beirut, Lebanon'],
+    ['address_map_link', 'https://www.google.com/maps/search/?api=1&query=Sayde+Church+Street+Sin+El+Fil+Beirut+Lebanon'],
+    ['credentials_title', 'Credentials'],
+    ['credentials_instagram', 'gaby_aboukhalil'],
+    ['credentials_facebook', 'Gaby Abou Khalil'],
+    ['contact_title', 'Contact info: for reservation'],
+    ['contact_phone', '+961 1 489 887'],
+    ['contact_whatsapp', '+961 70 225 515'],
+    ['contact_email', 'gabyabouk73@gmail.com'],
+    ['footer_desc', 'Curated cosmetic formulations and tools designed by Gaby Abou Khalil, Beirut partner salon.'],
+    ['footer_address', 'Sayde Church Street, Sin El Fil'],
+    ['footer_phone', 'WhatsApp: +961 70 225 515'],
+    ['footer_email', 'Email: gabyabouk73@gmail.com']
+  ];
+
+  // SQLite uses "INSERT OR IGNORE", MySQL/TiDB uses "INSERT IGNORE"
+  const insertQuery = isTiDB
+    ? 'INSERT IGNORE INTO site_content (content_key, content_value) VALUES (?, ?)'
+    : 'INSERT OR IGNORE INTO site_content (content_key, content_value) VALUES (?, ?)';
+
+  let i = 0;
+  function next() {
+    if (i >= defaultContent.length) {
+      console.log('Site content defaults ensured (existing values preserved).');
+      return;
     }
-    next();
-  });
+    db.run(insertQuery, defaultContent[i], (err) => {
+      if (err) console.error('Seeding site content error:', err.message);
+      i++;
+      next();
+    });
+  }
+  next();
 }
+
 
 function seedGalleryMedia() {
   // Gallery starts empty - admin uploads their own via dashboard
