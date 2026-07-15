@@ -59,7 +59,7 @@ app.post('/api/admin/upload', checkAuth, upload.single('file'), async (req, res)
 
     await sharp(inputPath)
       .resize({
-        width: Math.min(width, 1920),  // Cap at 1920px wide (Full HD)
+        width: Math.min(Math.max(width, 1000), 1920), // Auto-upscale low-res images to min 1000px wide, cap at 1920px
         withoutEnlargement: false,      // Allow upscaling smaller images
         fit: 'inside',
         kernel: sharp.kernel.lanczos3  // Lanczos3 = highest quality resampling

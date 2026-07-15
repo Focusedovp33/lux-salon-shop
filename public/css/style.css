@@ -467,6 +467,10 @@ header.nav:not(.scrolled) .logo span {
   height: 100%;
   object-fit: cover;
   transition: transform 0.8s var(--transition-bezier), opacity 0.8s var(--transition-bezier);
+  image-rendering: high-quality;
+  image-rendering: -webkit-optimize-contrast;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .product-card__img--secondary {
@@ -1030,6 +1034,10 @@ header.nav:not(.scrolled) .logo span {
   height: 100%;
   object-fit: cover;
   transition: transform 0.8s var(--transition-bezier);
+  image-rendering: high-quality;
+  image-rendering: -webkit-optimize-contrast;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .gallery-card:hover .gallery-card__media {

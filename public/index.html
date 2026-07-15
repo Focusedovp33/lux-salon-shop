@@ -34,6 +34,10 @@
       height: 100%;
       object-fit: cover;
       transition: transform 0.8s var(--transition-bezier);
+      image-rendering: high-quality;
+      image-rendering: -webkit-optimize-contrast;
+      will-change: transform;
+      backface-visibility: hidden;
     }
     .intro-media-card:hover img, .intro-media-card:hover video {
       transform: scale(1.05);
