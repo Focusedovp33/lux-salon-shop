@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Configure Multer Storage for local uploads
+// Configure Multer Storage for local uploads (supports pictures, videos, files of any size)
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadPath = path.join(__dirname, 'public', 'uploads');
@@ -29,7 +29,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 50 * 1024 * 1024 } // 50MB file size limit for videos
+  limits: { fileSize: 500 * 1024 * 1024 } // 500MB generous limit for large videos and files
 });
 
 // Simple Auth Middleware
@@ -72,7 +72,7 @@ const dbGet = (query, params = []) => {
 
 // --- FILE UPLOADS API ---
 
-// Upload a file locally (image or video)
+// Upload a file locally (image, video, or anything)
 app.post('/api/admin/upload', checkAuth, upload.single('file'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded.' });
@@ -81,56 +81,43 @@ app.post('/api/admin/upload', checkAuth, upload.single('file'), (req, res) => {
   res.json({ success: true, url: relativePath });
 });
 
-// --- E-COMMERCE PRODUCTS APIs ---
+// --- SERVICES APIs ---
 
-// 1. Get all products
-app.get('/api/products', async (req, res) => {
+// 1. Get all services
+app.get('/api/services', async (req, res) => {
   try {
-    const products = await dbQuery("SELECT * FROM products");
-    const formatted = products.map(p => ({
-      ...p,
-      price: parseFloat(p.price)
-    }));
-    res.json(formatted);
+    const services = await dbQuery("SELECT * FROM services ORDER BY order_index ASC");
+    res.json(services);
   } catch (error) {
-    console.error('Error fetching products:', error);
-    res.status(500).json({ error: 'Failed to fetch products' });
+    console.error('Error fetching services:', error);
+    res.status(500).json({ error: 'Failed to fetch services.' });
   }
 });
 
-// 2. Checkout order
-app.post('/api/checkout', async (req, res) => {
-  const { customer_name, customer_email, customer_phone, items, total } = req.body;
+// 2. Update service details & media insert (Admin only)
+app.post('/api/admin/services/:id/update', checkAuth, async (req, res) => {
+  const { id } = req.params;
+  const { name, description, media_path, media_type } = req.body;
 
-  if (!customer_name || !customer_email || !items || items.length === 0) {
-    return res.status(400).json({ error: 'Name, email, and products are required.' });
+  if (!name || !description || !media_path) {
+    return res.status(400).json({ error: 'Name, description, and media path are required.' });
   }
 
   try {
-    const orderResult = await dbRun(
-      `INSERT INTO orders (customer_name, customer_email, customer_phone, total_price) 
-       VALUES (?, ?, ?, ?)`,
-      [customer_name, customer_email, customer_phone, total]
+    const result = await dbRun(
+      `UPDATE services 
+       SET name = ?, description = ?, media_path = ?, media_type = ? 
+       WHERE id = ?`,
+      [name, description, media_path, media_type || 'image', id]
     );
-    const orderId = orderResult.id;
 
-    for (const item of items) {
-      await dbRun(
-        `INSERT INTO order_items (order_id, product_id, quantity, price) 
-         VALUES (?, ?, ?, ?)`,
-        [orderId, item.id, item.qty, item.price]
-      );
-
-      await dbRun(
-        `UPDATE products SET inventory = MAX(0, inventory - ?) WHERE id = ?`,
-        [item.qty, item.id]
-      );
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Service not found.' });
     }
-
-    res.status(201).json({ success: true, orderId });
+    res.json({ success: true, message: 'Service updated successfully.' });
   } catch (error) {
-    console.error('Checkout error:', error);
-    res.status(500).json({ error: 'Checkout process failed.' });
+    console.error('Error updating service details:', error);
+    res.status(500).json({ error: 'Failed to update service.' });
   }
 });
 
@@ -206,119 +193,6 @@ app.post('/api/admin/gallery/:id/update', checkAuth, async (req, res) => {
   } catch (error) {
     console.error('Error updating gallery details:', error);
     res.status(500).json({ error: 'Failed to update gallery item.' });
-  }
-});
-
-// --- ADMIN / OPERATIONS OPERATIONS ---
-
-// 7. Admin: Get statistics for dashboard
-app.get('/api/admin/stats', async (req, res) => {
-  try {
-    const totalSalesRow = await dbGet("SELECT SUM(total_price) as total FROM orders WHERE status != 'cancelled'");
-    const totalOrdersRow = await dbGet("SELECT COUNT(*) as count FROM orders");
-    const pendingOrdersRow = await dbGet("SELECT COUNT(*) as count FROM orders WHERE status = 'pending'");
-    const lowInventoryRow = await dbGet("SELECT COUNT(*) as count FROM products WHERE inventory < 10");
-    
-    const ordersHistory = await dbQuery(`
-      SELECT date(created_at) as order_date, SUM(total_price) as daily_sales, COUNT(*) as order_count 
-      FROM orders 
-      WHERE status != 'cancelled'
-      GROUP BY order_date
-      ORDER BY order_date DESC
-      LIMIT 10
-    `);
-
-    res.json({
-      totalSales: totalSalesRow.total || 0,
-      totalOrders: totalOrdersRow.count || 0,
-      pendingOrders: pendingOrdersRow.count || 0,
-      lowStockProducts: lowInventoryRow.count || 0,
-      history: ordersHistory.reverse()
-    });
-  } catch (error) {
-    console.error('Error fetching admin stats:', error);
-    res.status(500).json({ error: 'Failed to retrieve analytics.' });
-  }
-});
-
-// 8. Admin: Get all orders
-app.get('/api/admin/orders', async (req, res) => {
-  try {
-    const orders = await dbQuery("SELECT * FROM orders ORDER BY created_at DESC");
-    
-    for (let order of orders) {
-      order.items = await dbQuery(`
-        SELECT oi.*, p.name as product_name 
-        FROM order_items oi
-        JOIN products p ON oi.product_id = p.id
-        WHERE oi.order_id = ?
-      `, [order.id]);
-    }
-    
-    res.json(orders);
-  } catch (error) {
-    console.error('Error fetching orders:', error);
-    res.status(500).json({ error: 'Failed to retrieve orders.' });
-  }
-});
-
-// 9. Admin: Update order status
-app.post('/api/admin/orders/:id/status', checkAuth, async (req, res) => {
-  const { id } = req.params;
-  const { status } = req.body;
-
-  if (!['pending', 'completed', 'shipped', 'cancelled'].includes(status)) {
-    return res.status(400).json({ error: 'Invalid status value.' });
-  }
-
-  try {
-    const result = await dbRun("UPDATE orders SET status = ? WHERE id = ?", [status, id]);
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Order not found.' });
-    }
-    res.json({ success: true, message: `Order status updated to ${status}.` });
-  } catch (error) {
-    console.error('Error updating order status:', error);
-    res.status(500).json({ error: 'Failed to update order.' });
-  }
-});
-
-// 10. Admin: Update product details & inventory
-app.post('/api/admin/products/:id/update', checkAuth, async (req, res) => {
-  const { id } = req.params;
-  const { name, tagline, description, price, image, secondary_image, category, inventory, featured } = req.body;
-
-  if (!name || price === undefined || inventory === undefined) {
-    return res.status(400).json({ error: 'Name, price, and inventory are required.' });
-  }
-
-  try {
-    const result = await dbRun(
-      `UPDATE products 
-       SET name = ?, tagline = ?, description = ?, price = ?, image = ?, secondary_image = ?, category = ?, inventory = ?, featured = ? 
-       WHERE id = ?`,
-      [name, tagline, description, price, image, secondary_image, category, inventory, featured || 0, id]
-    );
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Product not found.' });
-    }
-    res.json({ success: true, message: 'Product updated successfully.' });
-  } catch (error) {
-    console.error('Error updating product details:', error);
-    res.status(500).json({ error: 'Failed to update product.' });
-  }
-});
-
-// Legacy backward-compatible inventory route
-app.post('/api/admin/products/:id/inventory', checkAuth, async (req, res) => {
-  const { id } = req.params;
-  const { inventory } = req.body;
-  try {
-    await dbRun("UPDATE products SET inventory = ? WHERE id = ?", [inventory, id]);
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed' });
   }
 });
 

@@ -3,9 +3,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ATELIER GABY — Premium Editorial Hair Care</title>
-  <meta name="description" content="A curated collection of professional editorial styling products, oils, and masques by Gaby Abou Khalil. Crafting quiet precision at home.">
+  <title>ATELIER GABY — Salon Gaby Website</title>
+  <meta name="description" content="Where Experience Meets Passion. Editorial hair services, bridal styling, and classic cuts by Gaby Abou Khalil in Beirut.">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Premium layout refinements */
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 3rem;
+    }
+    @media(max-width: 768px) {
+      .intro-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .intro-media-card {
+      position: relative;
+      background: hsl(var(--card-bg));
+      border: 1px solid hsla(var(--border-color), 0.5);
+      border-radius: 4px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      cursor: pointer;
+    }
+    .intro-media-card img, .intro-media-card video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s var(--transition-bezier);
+    }
+    .intro-media-card:hover img, .intro-media-card:hover video {
+      transform: scale(1.05);
+    }
+    .intro-media-badge {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(5px);
+      color: white;
+      padding: 0.4rem 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      z-index: 5;
+    }
+
+    .hours-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 2rem;
+    }
+    @media(max-width: 768px) {
+      .hours-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+    }
+    .hours-card {
+      background: hsl(var(--card-bg));
+      border: 1px solid hsla(var(--border-color), 0.5);
+      padding: 2.5rem;
+      border-radius: 4px;
+    }
+    .hours-card h3 {
+      font-size: 1.5rem;
+      color: hsl(var(--primary-color));
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid hsla(var(--border-color), 0.5);
+      padding-bottom: 0.5rem;
+    }
+    .hours-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .hours-list li {
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed hsla(var(--border-color), 0.3);
+      padding-bottom: 0.4rem;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 3rem;
+      margin-top: 2rem;
+    }
+    @media(max-width: 768px) {
+      .contact-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .contact-card {
+      background: hsl(var(--card-bg));
+      border: 1px solid hsla(var(--border-color), 0.5);
+      padding: 2.5rem;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .contact-card h3 {
+      font-size: 1.5rem;
+      color: hsl(var(--primary-color));
+      border-bottom: 1px solid hsla(var(--border-color), 0.5);
+      padding-bottom: 0.5rem;
+    }
+    .contact-detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .contact-detail-item span {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: hsla(var(--text-color), 0.5);
+    }
+    .contact-detail-item strong, .contact-detail-item a {
+      font-size: 1.1rem;
+      color: hsl(var(--text-color));
+      text-decoration: none;
+      font-family: 'Bodoni Moda', serif;
+    }
+    .contact-detail-item a:hover {
+      color: hsl(var(--primary-color));
+    }
+
+    /* Custom styles for Services media container to support video tags */
+    .service-media-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    .service-media-container video, .service-media-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .video-play-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.5);
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      pointer-events: none;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+    .product-card__images:hover .video-play-indicator {
+      opacity: 1;
+    }
+  </style>
 </head>
 <body>
 
@@ -18,7 +182,9 @@
 
       <nav class="nav__menu">
         <a href="#about" class="nav__link">The Philosophy</a>
-        <a href="#shop" class="nav__link">Products</a>
+        <a href="#services" class="nav__link">Services</a>
+        <a href="#hours" class="nav__link">Hours</a>
+        <a href="#contact" class="nav__link">Contact</a>
         <a href="dashboard.html" class="nav__link">Dashboard</a>
       </nav>
 
@@ -28,14 +194,6 @@
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" id="theme-icon">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
           </svg>
-        </button>
-
-        <!-- Cart Trigger -->
-        <button class="icon-btn" id="cart-toggle" aria-label="Open cart">
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-          </svg>
-          <span class="cart-count" id="cart-counter">0</span>
         </button>
       </div>
     </div>
@@ -56,14 +214,13 @@
             A premium collection of botanical styling oils, architectural pins, and organic formulas designed by Gaby Abou Khalil. Crafted to bring salon-grade discipline and natural glass shine to your daily ritual.
           </p>
           <div class="hero__buttons reveal">
-            <a href="#shop" class="btn btn--solid">Explore Products</a>
+            <a href="#services" class="btn btn--solid">Explore Services</a>
             <a href="#about" class="btn btn--line">The Story</a>
           </div>
         </div>
 
         <div class="hero__img reveal">
           <div class="frame">
-            <!-- Representing the luxury hair care oil -->
             <img id="cms-hero-image" src="https://images.unsplash.com/photo-1608248597481-496100c8c836?q=80&w=800&auto=format&fit=crop" alt="Luxury styling oils and masques inside the atelier">
           </div>
           <figcaption>
@@ -74,45 +231,155 @@
       </div>
     </section>
 
-    <!-- THE STORY / PHILOSOPHY -->
+    <!-- INTRO / PHILOSOPHY -->
     <section class="section" id="about">
       <div class="container">
         <div class="section__head section__head--split">
           <div>
-            <span class="rule-label"><i></i>II &middot; The Atelier Philosophy</span>
-            <h2 class="section__title reveal" id="cms-about-title">Three decades of<br><em>quiet precision</em>.</h2>
+            <span class="rule-label"><i></i>II &middot; Gaby's Philosophy</span>
+            <h2 class="section__title reveal" id="cms-intro-title">Where Experience Meets Passion</h2>
           </div>
-          <p class="section__desc reveal" id="cms-about-desc">
-            We believe styling should never force hair into submission. Our formulas are small-batch treatments made to nourish hair while providing natural, flexible hold for an elegant, modern finish that lasts beyond the chair.
-          </p>
+          <div class="reveal">
+            <p class="section__desc" id="cms-intro-desc1" style="margin-bottom: 1.5rem;">
+              With over 30 years in the beauty industry, Gaby has built a reputation for delivering exceptional results with care, creativity, and professionalism...
+            </p>
+            <p class="section__desc" id="cms-intro-desc2">
+              Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience...
+            </p>
+          </div>
+        </div>
+
+        <!-- BIO INSERTS (Bridal photo & Certificates photo) -->
+        <div class="intro-grid reveal">
+          <div class="intro-media-card" id="intro-bridal-card">
+            <span class="intro-media-badge">Bridal Showcase</span>
+            <div id="intro-bridal-placeholder" style="width: 100%; height: 100%;">
+              <img id="cms-intro-bridal-img" src="" alt="Bridal hair style insert">
+            </div>
+          </div>
+          
+          <div class="intro-media-card" id="intro-certificates-card">
+            <span class="intro-media-badge">Expert Certificates</span>
+            <div id="intro-certificates-placeholder" style="width: 100%; height: 100%;">
+              <img id="cms-intro-certificates-img" src="" alt="Certificates insert">
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- THE SHOP -->
-    <section class="section" id="shop">
+    <!-- THE SERVICES MENU -->
+    <section class="section" id="services">
       <div class="container">
         <div class="section__head">
-          <span class="rule-label"><i></i>III &middot; The Catalog</span>
-          <h2 class="section__title">The Atelier Menu</h2>
-          <p>Carefully formulated solutions. Select an item to view details or add directly to your ritual.</p>
+          <span class="rule-label"><i></i>III &middot; Services Menu</span>
+          <h2 class="section__title">The Atelier Services</h2>
+          <p>Carefully curated services matching our philosophy. Select any card to experience the media insert.</p>
         </div>
 
-        <div class="products-grid" id="products-list">
-          <!-- Products will be dynamically populated from SQLite database -->
+        <div class="products-grid" id="services-list">
           <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: hsla(var(--text-color), 0.5);">
-            Loading curated products...
+            Loading services...
           </div>
         </div>
       </div>
     </section>
 
-    <!-- THE GALLERY (LATEST FROM THE CHAIR) -->
+    <!-- OPENING HOURS -->
+    <section class="section" id="hours" style="background-color: hsla(var(--primary-color), 0.02);">
+      <div class="container">
+        <div class="section__head">
+          <span class="rule-label"><i></i>IV &middot; Hours</span>
+          <h2 class="section__title">Atelier Availability</h2>
+          <p>Book your reservation according to our schedule.</p>
+        </div>
+
+        <div class="hours-grid reveal">
+          <div class="hours-card">
+            <h3 class="serif-font" id="cms-hours-summer-title">Summer schedule</h3>
+            <ul class="hours-list">
+              <li id="cms-hours-summer-line1">Mon-sat 8:00am - 7:00pm</li>
+              <li id="cms-hours-summer-line2">Sunday 8:00am - 12:00pm</li>
+              <li id="cms-hours-summer-line3">Wednesday Closed</li>
+            </ul>
+          </div>
+
+          <div class="hours-card">
+            <h3 class="serif-font" id="cms-hours-winter-title">Winter Schedule</h3>
+            <ul class="hours-list">
+              <li id="cms-hours-winter-line1">Mon-Sat 8:00am - 7:00pm</li>
+              <li id="cms-hours-winter-line2">Hours may differ due to occasions</li>
+              <li id="cms-hours-winter-line3">Sunday Closed</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT, ADDRESS & CREDENTIALS -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="section__head">
+          <span class="rule-label"><i></i>V &middot; Reservation & Location</span>
+          <h2 class="section__title">Connect with Atelier</h2>
+          <p>Visit Gaby Abou Khalil salon in Beirut. Call or message us on WhatsApp to book an appointment.</p>
+        </div>
+
+        <div class="contact-grid reveal">
+          <!-- Address & Map -->
+          <div class="contact-card">
+            <h3 class="serif-font" id="cms-address-title">Address</h3>
+            <div class="contact-detail-item">
+              <span>Street Details</span>
+              <strong id="cms-address-line1">Sayde Church Street</strong>
+            </div>
+            <div class="contact-detail-item">
+              <span>Landmarks</span>
+              <strong id="cms-address-line2">Facing Hypco Station</strong>
+            </div>
+            <div class="contact-detail-item">
+              <span>Region</span>
+              <strong id="cms-address-line3">Sin El Fil, Beirut, Lebanon</strong>
+            </div>
+            <div style="margin-top: 1rem;">
+              <a href="#" id="cms-address-map-link" target="_blank" class="btn btn--solid" style="display: inline-block; padding: 0.8rem 2rem;">Get Directions on Google Maps</a>
+            </div>
+          </div>
+
+          <!-- Contact Details & Credentials -->
+          <div class="contact-card">
+            <h3 class="serif-font" id="cms-contact-title">Contact & Socials</h3>
+            <div class="contact-detail-item">
+              <span>Salon Phone</span>
+              <strong id="cms-contact-phone">+961 1 489 887</strong>
+            </div>
+            <div class="contact-detail-item">
+              <span>WhatsApp Reservation</span>
+              <a href="" id="cms-contact-whatsapp-link" target="_blank"><strong id="cms-contact-whatsapp">+961 70 225 515</strong></a>
+            </div>
+            <div class="contact-detail-item">
+              <span>Email</span>
+              <a href="" id="cms-contact-email-link"><strong id="cms-contact-email">gabyabouk73@gmail.com</strong></a>
+            </div>
+            <div class="contact-detail-item" style="border-top: 1px dashed hsla(var(--border-color), 0.5); padding-top: 1rem;">
+              <span>Instagram</span>
+              <a href="" id="cms-credentials-instagram-link" target="_blank">@<strong id="cms-credentials-instagram">gaby_aboukhalil</strong></a>
+            </div>
+            <div class="contact-detail-item">
+              <span>Facebook</span>
+              <a href="" id="cms-credentials-facebook-link" target="_blank"><strong id="cms-credentials-facebook">Gaby Abou Khalil</strong></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GENERAL VISUALS GALLERY -->
     <section class="section" id="gallery">
       <div class="container">
         <div class="section__head section__head--split">
           <div>
-            <span class="rule-label"><i></i>IV &middot; Visuals</span>
+            <span class="rule-label"><i></i>VI &middot; Visuals</span>
             <h2 class="section__title">From the Chair</h2>
           </div>
           <p class="section__desc">
@@ -126,86 +393,6 @@
       </div>
     </section>
   </main>
-
-  <!-- CART SIDE PANEL -->
-  <div class="cart-overlay" id="cart-overlay">
-    <div class="cart-drawer">
-      <div class="cart-header">
-        <h3 class="cart-title serif-font">Your Ritual</h3>
-        <button class="cart-close-btn" id="cart-close" aria-label="Close cart">
-          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="cart-items" id="cart-items-container">
-        <!-- Rendered dynamically -->
-        <p style="text-align: center; margin-top: 4rem; color: hsla(var(--text-color), 0.5);">Your cart is empty.</p>
-      </div>
-
-      <div class="cart-footer">
-        <div class="cart-total-row">
-          <span>Subtotal</span>
-          <span class="cart-total-price" id="cart-subtotal">$0.00</span>
-        </div>
-        <button class="btn btn--solid checkout-btn" id="checkout-trigger">Proceed to Checkout</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CHECKOUT MODAL -->
-  <div class="checkout-modal" id="checkout-modal">
-    <div class="checkout-box">
-      <!-- Checkout Form View -->
-      <div id="checkout-form-view">
-        <div class="checkout-box__head">
-          <h3 class="serif-font" style="font-size: 1.4rem;">Checkout</h3>
-          <button class="icon-btn" id="checkout-close" aria-label="Close checkout">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form class="checkout-form" id="checkout-form">
-          <div class="form-group">
-            <label for="cust-name">Full Name</label>
-            <input type="text" id="cust-name" required placeholder="Gaby Abou Khalil">
-          </div>
-          <div class="form-group">
-            <label for="cust-email">Email Address</label>
-            <input type="email" id="cust-email" required placeholder="gaby@example.com">
-          </div>
-          <div class="form-group">
-            <label for="cust-phone">WhatsApp / Phone Number</label>
-            <input type="tel" id="cust-phone" placeholder="+961 70 225 515">
-          </div>
-
-          <div class="checkout-summary-row">
-            <span>Total Value</span>
-            <strong id="checkout-total">$0.00</strong>
-          </div>
-
-          <button type="submit" class="btn btn--solid checkout-submit-btn">Place Order</button>
-        </form>
-      </div>
-
-      <!-- Success Screen -->
-      <div class="checkout-success-view" id="checkout-success-view">
-        <div class="success-icon">
-          <svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h3 class="serif-font" style="font-size: 1.6rem; color: hsl(var(--primary-color));">Order Confirmed</h3>
-        <p style="max-width: 320px; font-size: 0.95rem;">
-          Thank you for your order. We have saved your transaction details. You can view it now inside the order records in the dashboard.
-        </p>
-        <button class="btn btn--line" id="success-close-btn" style="margin-top: 1rem; padding: 0.8rem 2rem;">Continue Shopping</button>
-      </div>
-    </div>
-  </div>
 
   <!-- LIGHTBOX MODAL -->
   <div class="lightbox-modal" id="lightbox-modal">
@@ -234,8 +421,9 @@
           <h4>Explore</h4>
           <ul>
             <li><a href="#about">Philosophy</a></li>
-            <li><a href="#shop">Collection</a></li>
-            <li><a href="dashboard.html">Store Dashboard</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#hours">Availability</a></li>
+            <li><a href="dashboard.html">Dashboard Portal</a></li>
           </ul>
         </div>
         <div class="footer__links">
@@ -249,7 +437,7 @@
       </div>
       <div class="footer__bottom">
         <span>&copy; <span id="year-label"></span> Atelier Gaby. All Rights Reserved.</span>
-        <span>L'Oréal Professionnel Partner Shop</span>
+        <span>L'Oréal Professionnel Partner Salon</span>
       </div>
     </div>
   </footer>

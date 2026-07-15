@@ -4,12 +4,47 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNavScroll();
   initIntersectionObserver();
-  loadProducts();
-  initCart();
+  loadServices();
   initGallery();
   loadCmsContent();
   document.getElementById('year-label').textContent = new Date().getFullYear();
 });
+
+// Helper to check if URL represents video media
+function isVideoUrl(url) {
+  if (!url) return false;
+  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
+  const lowercaseUrl = url.toLowerCase();
+  return videoExtensions.some(ext => lowercaseUrl.includes(ext) || lowercaseUrl.endsWith(ext));
+}
+
+// Helper to render media element dynamically (picture or video)
+function renderMediaElement(containerId, url, altText = '') {
+  const container = document.getElementById(containerId);
+  if (!container || !url) return;
+  container.innerHTML = '';
+  
+  if (isVideoUrl(url)) {
+    const video = document.createElement('video');
+    video.src = url;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.style.width = '100%';
+    video.style.height = '100%';
+    video.style.objectFit = 'cover';
+    container.appendChild(video);
+  } else {
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = altText;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'cover';
+    container.appendChild(img);
+  }
+}
 
 // 1. THEME SWITCHER
 function initTheme() {
@@ -71,67 +106,52 @@ function initIntersectionObserver() {
   window.revealObserver = observer;
 }
 
-// 4. FETCH AND RENDER CURATED PRODUCTS
-// We use high-resolution editorial stock photos as fallbacks so it looks outstanding immediately.
-const imageFallbacks = {
-  1: {
-    primary: "https://images.unsplash.com/photo-1608248597481-496100c8c836?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?q=80&w=600&auto=format&fit=crop"
-  },
-  2: {
-    primary: "https://images.unsplash.com/photo-1601049676099-e7ed07d825b0?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600&auto=format&fit=crop"
-  },
-  3: {
-    primary: "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?q=80&w=600&auto=format&fit=crop"
-  },
-  4: {
-    primary: "https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?q=80&w=600&auto=format&fit=crop"
-  },
-  5: {
-    primary: "https://images.unsplash.com/photo-1590156546746-c589a11c84f3?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1630019852942-f89202989a59?q=80&w=600&auto=format&fit=crop"
-  },
-  6: {
-    primary: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?q=80&w=600&auto=format&fit=crop",
-    secondary: "https://images.unsplash.com/photo-1576243345690-4e4b79b63288?q=80&w=600&auto=format&fit=crop"
-  }
-};
+// 4. FETCH AND RENDER DYNAMIC SERVICES CATALOG
+let servicesList = [];
 
-let productsList = [];
-
-async function loadProducts() {
-  const container = document.getElementById('products-list');
+async function loadServices() {
+  const container = document.getElementById('services-list');
+  if (!container) return;
   try {
-    const res = await fetch('/api/products');
+    const res = await fetch('/api/services');
     if (!res.ok) throw new Error('API failed');
-    productsList = await res.json();
+    servicesList = await res.json();
 
     container.innerHTML = '';
     
-    productsList.forEach(p => {
-      const images = imageFallbacks[p.id] || imageFallbacks[1];
+    servicesList.forEach((s, idx) => {
       const card = document.createElement('div');
-      card.className = 'product-card reveal';
+      card.className = 'product-card reveal'; // Reuses premium card layout styling
+      
+      const idxStr = String(idx + 1).padStart(2, '0');
+      
+      let mediaMarkup = '';
+      if (isVideoUrl(s.media_path)) {
+        mediaMarkup = `
+          <video src="${s.media_path}" autoplay loop muted playsinline class="product-card__img product-card__img--primary" loading="lazy"></video>
+          <div class="video-play-indicator">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        `;
+      } else {
+        mediaMarkup = `
+          <img src="${s.media_path}" alt="${s.name}" class="product-card__img product-card__img--primary" loading="lazy">
+        `;
+      }
+
       card.innerHTML = `
         <div class="product-card__images">
-          <img src="${images.primary}" alt="${p.name}" class="product-card__img product-card__img--primary" loading="lazy">
-          <img src="${images.secondary}" alt="${p.name} active view" class="product-card__img product-card__img--secondary" loading="lazy">
+          <div class="service-media-container">
+            ${mediaMarkup}
+          </div>
           <div class="product-card__overlay">
-            <button class="product-card__add-btn" data-id="${p.id}">Add to Ritual</button>
+            <button class="product-card__add-btn view-service-media-btn" data-id="${s.id}">View Showcase</button>
           </div>
         </div>
         <div class="product-card__content">
-          <span class="product-card__tagline">${p.tagline}</span>
-          <h3 class="product-card__name">${p.name}</h3>
-          <div class="product-card__details">
-            <span class="product-card__price">$${parseFloat(p.price).toFixed(2)}</span>
-            <span class="product-card__stock ${p.inventory < 10 ? 'low-stock' : ''} ${p.inventory === 0 ? 'out-of-stock' : ''}">
-              ${p.inventory === 0 ? 'Sold Out' : p.inventory < 10 ? `Only ${p.inventory} left` : 'In Stock'}
-            </span>
-          </div>
+          <span class="product-card__tagline">№ ${idxStr} &middot; Hair Design</span>
+          <h3 class="product-card__name">${s.name}</h3>
+          <p style="font-size: 0.85rem; line-height: 1.5; margin-top: 0.5rem; color: hsla(var(--text-color), 0.7);">${s.description}</p>
         </div>
       `;
 
@@ -146,22 +166,26 @@ async function loadProducts() {
       }
     });
 
-    // Wire up Add to Cart button listeners
-    container.querySelectorAll('.product-card__add-btn').forEach(btn => {
+    // Wire up View Showcase button listeners
+    container.querySelectorAll('.view-service-media-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const id = parseInt(e.target.dataset.id);
-        const product = productsList.find(p => p.id === id);
-        if (product && product.inventory > 0) {
-          addToCart(product);
-        } else {
-          showToast('Product is currently out of stock');
+        const service = servicesList.find(s => s.id === id);
+        if (service) {
+          const modal = document.getElementById('lightbox-modal');
+          const content = document.getElementById('lightbox-content');
+          openLightbox({
+            type: isVideoUrl(service.media_path) ? 'video' : 'image',
+            url: service.media_path,
+            title: service.name
+          }, modal, content);
         }
       });
     });
 
   } catch (error) {
-    console.error('Error loading products:', error);
-    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; color:#c94c4c;">Failed to load catalog. Please check that the server is running.</div>`;
+    console.error('Error loading services:', error);
+    container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #c94c4c;">Failed to load services catalog. Please check that the server is running.</div>`;
   }
 }
 
@@ -172,11 +196,9 @@ function apply3DTilt(card) {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     
-    // Normalize coordinates around zero center (-0.5 to 0.5)
     const px = (x / rect.width) - 0.5;
     const py = (y / rect.height) - 0.5;
     
-    // Rotate max 8 degrees
     const rotateX = py * -16;
     const rotateY = px * 16;
     
@@ -188,237 +210,7 @@ function apply3DTilt(card) {
   });
 }
 
-// 6. SHOPPING CART SYSTEM
-let cart = [];
-
-function initCart() {
-  const overlay = document.getElementById('cart-overlay');
-  const toggleBtn = document.getElementById('cart-toggle');
-  const closeBtn = document.getElementById('cart-close');
-  const checkoutTrigger = document.getElementById('checkout-trigger');
-  
-  // Checkout Modal triggers
-  const checkoutModal = document.getElementById('checkout-modal');
-  const checkoutClose = document.getElementById('checkout-close');
-  const checkoutForm = document.getElementById('checkout-form');
-  const successClose = document.getElementById('success-close-btn');
-
-  // Load from local storage
-  cart = JSON.parse(localStorage.getItem('cart')) || [];
-  updateCartUI();
-
-  // Drawer Toggle
-  toggleBtn.addEventListener('click', () => overlay.classList.add('active'));
-  closeBtn.addEventListener('click', () => overlay.classList.remove('active'));
-  
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.classList.remove('active');
-  });
-
-  // Open Checkout Modal
-  checkoutTrigger.addEventListener('click', () => {
-    if (cart.length === 0) {
-      showToast('Select items to start your ritual checkout');
-      return;
-    }
-    overlay.classList.remove('active');
-    
-    // Calculate total
-    const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-    document.getElementById('checkout-total').textContent = `$${total.toFixed(2)}`;
-    
-    // Show modal form
-    document.getElementById('checkout-form-view').style.display = 'block';
-    document.getElementById('checkout-success-view').style.display = 'none';
-    checkoutModal.classList.add('active');
-  });
-
-  // Close Checkout Modal
-  checkoutClose.addEventListener('click', () => checkoutModal.classList.remove('active'));
-  checkoutModal.addEventListener('click', (e) => {
-    if (e.target === checkoutModal) checkoutModal.classList.remove('active');
-  });
-
-  // Handle Checkout submission
-  checkoutForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const submitBtn = checkoutForm.querySelector('button[type="submit"]');
-    submitBtn.textContent = 'Processing...';
-    submitBtn.disabled = true;
-
-    const orderData = {
-      customer_name: document.getElementById('cust-name').value,
-      customer_email: document.getElementById('cust-email').value,
-      customer_phone: document.getElementById('cust-phone').value,
-      items: cart,
-      total: cart.reduce((sum, item) => sum + (item.price * item.qty), 0)
-    };
-
-    try {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderData)
-      });
-
-      if (!res.ok) throw new Error('Checkout failed');
-      const result = await res.json();
-
-      if (result.success) {
-        // Clear cart
-        cart = [];
-        localStorage.removeItem('cart');
-        updateCartUI();
-
-        // Switch checkout content to Success
-        document.getElementById('checkout-form-view').style.display = 'none';
-        document.getElementById('checkout-success-view').style.display = 'flex';
-        
-        showToast('Order submitted successfully!');
-        
-        // Reload products list to reflect updated inventory
-        loadProducts();
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Checkout transaction failed. Try again.');
-    } finally {
-      submitBtn.textContent = 'Place Order';
-      submitBtn.disabled = false;
-    }
-  });
-
-  // Close success screen
-  successClose.addEventListener('click', () => {
-    checkoutModal.classList.remove('active');
-    checkoutForm.reset();
-  });
-}
-
-function addToCart(product) {
-  const existing = cart.find(item => item.id === product.id);
-  
-  if (existing) {
-    if (existing.qty >= product.inventory) {
-      showToast('Maximum available stock reached.');
-      return;
-    }
-    existing.qty++;
-  } else {
-    cart.push({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      qty: 1
-    });
-  }
-
-  localStorage.setItem('cart', JSON.stringify(cart));
-  updateCartUI();
-  
-  // Bounce counter bubble
-  const counter = document.getElementById('cart-counter');
-  counter.classList.add('bounce');
-  setTimeout(() => counter.classList.remove('bounce'), 300);
-
-  showToast(`Added ${product.name} to ritual`);
-}
-
-function updateCartUI() {
-  const container = document.getElementById('cart-items-container');
-  const subtotalLabel = document.getElementById('cart-subtotal');
-  const counter = document.getElementById('cart-counter');
-
-  // Count items
-  const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
-  counter.textContent = totalCount;
-
-  if (cart.length === 0) {
-    container.innerHTML = `<p style="text-align: center; margin-top: 4rem; color: hsla(var(--text-color), 0.5);">Your cart is empty.</p>`;
-    subtotalLabel.textContent = "$0.00";
-    return;
-  }
-
-  container.innerHTML = '';
-  let subtotal = 0;
-
-  cart.forEach((item, index) => {
-    const images = imageFallbacks[item.id] || imageFallbacks[1];
-    const totalItemPrice = item.price * item.qty;
-    subtotal += totalItemPrice;
-
-    const row = document.createElement('div');
-    row.className = 'cart-item';
-    row.style.animationDelay = `${index * 0.05}s`;
-    row.innerHTML = `
-      <img src="${images.primary}" alt="${item.name}">
-      <div class="cart-item__info">
-        <h4>${item.name}</h4>
-        <div class="cart-item__price">$${parseFloat(item.price).toFixed(2)}</div>
-        <div class="cart-item__qty">
-          <button class="qty-minus" data-id="${item.id}">-</button>
-          <span>${item.qty}</span>
-          <button class="qty-plus" data-id="${item.id}">+</button>
-        </div>
-      </div>
-      <button class="cart-item__remove" data-id="${item.id}" aria-label="Remove item">
-        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
-    `;
-    container.appendChild(row);
-  });
-
-  subtotalLabel.textContent = `$${subtotal.toFixed(2)}`;
-
-  // Wire up quantity buttons
-  container.querySelectorAll('.qty-minus').forEach(btn => {
-    btn.addEventListener('click', (e) => adjustQty(parseInt(e.target.dataset.id), -1));
-  });
-
-  container.querySelectorAll('.qty-plus').forEach(btn => {
-    btn.addEventListener('click', (e) => adjustQty(parseInt(e.target.dataset.id), 1));
-  });
-
-  // Wire up remove buttons
-  container.querySelectorAll('.cart-item__remove').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const button = e.target.closest('.cart-item__remove');
-      removeFromCart(parseInt(button.dataset.id));
-    });
-  });
-}
-
-function adjustQty(id, delta) {
-  const item = cart.find(item => item.id === id);
-  if (!item) return;
-
-  const product = productsList.find(p => p.id === id);
-  const maxStock = product ? product.inventory : 99;
-
-  item.qty += delta;
-  
-  if (item.qty <= 0) {
-    removeFromCart(id);
-  } else if (item.qty > maxStock) {
-    showToast(`Maximum stock limit reached.`);
-    item.qty = maxStock;
-  } else {
-    localStorage.setItem('cart', JSON.stringify(cart));
-    updateCartUI();
-  }
-}
-
-function removeFromCart(id) {
-  cart = cart.filter(item => item.id !== id);
-  localStorage.setItem('cart', JSON.stringify(cart));
-  updateCartUI();
-  showToast('Removed item from ritual');
-}
-
-// 8. MEDIA GALLERY & LIGHTBOX
-// 8. MEDIA GALLERY & LIGHTBOX
+// 6. MEDIA GALLERY & LIGHTBOX
 let galleryDataList = [];
 
 async function initGallery() {
@@ -501,7 +293,6 @@ function openLightbox(item, modal, content) {
 
 function closeLightbox(modal, content) {
   modal.classList.remove('active');
-  // Pause video and clear source to stop downloads
   const video = content.querySelector('video');
   if (video) {
     video.pause();
@@ -526,21 +317,19 @@ function showToast(message) {
   `;
   container.appendChild(toast);
 
-  // Auto remove toast
   setTimeout(() => {
     toast.classList.add('fade-out');
     toast.addEventListener('transitionend', () => toast.remove());
   }, 3000);
 }
 
-// 9. DYNAMIC CMS BINDINGS
+// 8. DYNAMIC CMS BINDINGS (Binds all copy and photo/video inserts)
 async function loadCmsContent() {
   try {
     const res = await fetch('/api/content');
     if (!res.ok) throw new Error('CMS API failed');
     const content = await res.json();
 
-    // Helper to safety inject text with line breaks
     const setCmsText = (id, key) => {
       const el = document.getElementById(id);
       if (el && content[key]) {
@@ -548,21 +337,75 @@ async function loadCmsContent() {
       }
     };
 
-    // Helper to safety inject image src
-    const setCmsImage = (id, key) => {
-      const el = document.getElementById(id);
-      if (el && content[key]) {
-        el.src = content[key];
-      }
-    };
-
-    // Bind all fields
+    // Bind Brand Info & Hero
     setCmsText('cms-logo', 'logo_text');
     setCmsText('cms-hero-title', 'hero_title');
     setCmsText('cms-hero-desc', 'hero_desc');
-    setCmsImage('cms-hero-image', 'hero_image_url');
-    setCmsText('cms-about-title', 'about_title');
-    setCmsText('cms-about-desc', 'about_desc');
+    const heroImage = document.getElementById('cms-hero-image');
+    if (heroImage && content['hero_image_url']) {
+      heroImage.src = content['hero_image_url'];
+    }
+
+    // Bind Intro Text & Philosophy
+    setCmsText('cms-intro-title', 'intro_title');
+    setCmsText('cms-intro-desc1', 'intro_desc1');
+    setCmsText('cms-intro-desc2', 'intro_desc2');
+
+    // Bind Intro Inserts ( Bridal & Certificate Media )
+    renderMediaElement('intro-bridal-placeholder', content['intro_bridal_photo'], 'Bridal Showcase');
+    renderMediaElement('intro-certificates-placeholder', content['intro_certificates_photo'], 'Expert Certificates');
+
+    // Bind Hours
+    setCmsText('cms-hours-summer-title', 'hours_summer_title');
+    setCmsText('cms-hours-summer-line1', 'hours_summer_line1');
+    setCmsText('cms-hours-summer-line2', 'hours_summer_line2');
+    setCmsText('cms-hours-summer-line3', 'hours_summer_line3');
+
+    setCmsText('cms-hours-winter-title', 'hours_winter_title');
+    setCmsText('cms-hours-winter-line1', 'hours_winter_line1');
+    setCmsText('cms-hours-winter-line2', 'hours_winter_line2');
+    setCmsText('cms-hours-winter-line3', 'hours_winter_line3');
+
+    // Bind Address Details
+    setCmsText('cms-address-title', 'address_title');
+    setCmsText('cms-address-line1', 'address_line1');
+    setCmsText('cms-address-line2', 'address_line2');
+    setCmsText('cms-address-line3', 'address_line3');
+
+    const mapLink = document.getElementById('cms-address-map-link');
+    if (mapLink && content['address_map_link']) {
+      mapLink.href = content['address_map_link'];
+    }
+
+    // Bind Contacts & Social Links
+    setCmsText('cms-contact-title', 'contact_title');
+    setCmsText('cms-contact-phone', 'contact_phone');
+
+    const whatsapp = document.getElementById('cms-contact-whatsapp');
+    if (whatsapp && content['contact_whatsapp']) {
+      whatsapp.textContent = content['contact_whatsapp'];
+      document.getElementById('cms-contact-whatsapp-link').href = `https://wa.me/${content['contact_whatsapp'].replace(/[^\d+]/g, '')}`;
+    }
+
+    const email = document.getElementById('cms-contact-email');
+    if (email && content['contact_email']) {
+      email.textContent = content['contact_email'];
+      document.getElementById('cms-contact-email-link').href = `mailto:${content['contact_email']}`;
+    }
+
+    const insta = document.getElementById('cms-credentials-instagram');
+    if (insta && content['credentials_instagram']) {
+      insta.textContent = content['credentials_instagram'];
+      document.getElementById('cms-credentials-instagram-link').href = `https://instagram.com/${content['credentials_instagram']}`;
+    }
+
+    const facebook = document.getElementById('cms-credentials-facebook');
+    if (facebook && content['credentials_facebook']) {
+      facebook.textContent = content['credentials_facebook'];
+      document.getElementById('cms-credentials-facebook-link').href = `https://facebook.com/${encodeURIComponent(content['credentials_facebook'])}`;
+    }
+
+    // Bind Footer Info
     setCmsText('cms-footer-logo', 'logo_text');
     setCmsText('cms-footer-desc', 'footer_desc');
     setCmsText('cms-footer-address', 'footer_address');
