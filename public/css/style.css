@@ -256,13 +256,17 @@ header.nav:not(.scrolled) .logo span {
   object-fit: cover;
   object-position: center top;
   display: block;
-  transform: scale(1.04);
-  transition: transform 8s ease;
-  animation: heroZoom 8s ease forwards;
+  /* Crisp rendering — no browser smoothing blur */
+  image-rendering: high-quality;
+  image-rendering: -webkit-optimize-contrast;
+  will-change: transform;
+  backface-visibility: hidden;
+  /* Subtle fade-in on load */
+  animation: heroBgFade 1.2s ease forwards;
 }
-@keyframes heroZoom {
-  from { transform: scale(1.08); }
-  to   { transform: scale(1.0); }
+@keyframes heroBgFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* Multi-layer gradient overlay for readability */

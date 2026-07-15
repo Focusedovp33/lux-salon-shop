@@ -33,11 +33,52 @@ const dbQuery = (q, p = []) => new Promise((res, rej) => db.all(q, p, (e, r) => 
 const dbRun = (q, p = []) => new Promise((res, rej) => db.run(q, p, function(e) { e ? rej(e) : res({ id: this.lastID, changes: this.changes }); }));
 const dbGet = (q, p = []) => new Promise((res, rej) => db.get(q, p, (e, r) => e ? rej(e) : res(r)));
 
-// File upload
-app.post('/api/admin/upload', checkAuth, upload.single('file'), (req, res) => {
+const sharp = require('sharp');
+
+// File upload — images auto-processed for maximum sharpness & quality
+app.post('/api/admin/upload', checkAuth, upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
-  res.json({ success: true, url: `/uploads/${req.file.filename}` });
+
+  const isVideo = /\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(req.file.originalname);
+
+  if (isVideo) {
+    // Videos: pass through unchanged
+    return res.json({ success: true, url: `/uploads/${req.file.filename}` });
+  }
+
+  // Images: auto-process with Sharp for maximum quality
+  const uploadPath = path.join(__dirname, 'public', 'uploads');
+  const inputPath = req.file.path;
+  const baseName = path.basename(req.file.filename, path.extname(req.file.filename));
+  const outputFilename = `${baseName}.jpg`;
+  const outputPath = path.join(uploadPath, outputFilename);
+
+  try {
+    const metadata = await sharp(inputPath).metadata();
+    const width = metadata.width || 1920;
+
+    await sharp(inputPath)
+      .resize({
+        width: Math.min(width, 1920),  // Cap at 1920px wide (Full HD)
+        withoutEnlargement: false,      // Allow upscaling smaller images
+        fit: 'inside',
+        kernel: sharp.kernel.lanczos3  // Lanczos3 = highest quality resampling
+      })
+      .sharpen({ sigma: 0.8, m1: 1.0, m2: 2.0 }) // Subtle sharpening pass
+      .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true }) // Max chroma detail
+      .toFile(outputPath);
+
+    // Remove the original unprocessed file
+    fs.unlink(inputPath, () => {});
+
+    res.json({ success: true, url: `/uploads/${outputFilename}` });
+  } catch (err) {
+    console.error('Sharp processing error:', err.message);
+    // Fall back to original file if Sharp fails
+    res.json({ success: true, url: `/uploads/${req.file.filename}` });
+  }
 });
+
 
 // Services
 app.get('/api/services', async (req, res) => {
