@@ -272,9 +272,14 @@
         <!-- TAB 1: SERVICES CATALOG -->
         <div class="tab-content-panel active" id="tab-services">
           <section class="dashboard-section table-wrapper">
-            <div class="dashboard-section__head">
-              <h3 class="serif-font">Services Catalog & Inserts</h3>
-              <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Click edit on any service to change its name, description, media type, and upload photos or videos.</p>
+            <div class="dashboard-section__head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+              <div>
+                <h3 class="serif-font">Services Catalog & Inserts</h3>
+                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Click Edit to update a service media insert. Click Delete to remove it.</p>
+              </div>
+              <button id="add-service-btn" class="btn btn--solid" style="padding:0.8rem 1.8rem;font-size:0.8rem;white-space:nowrap;">
+                + Add New Service
+              </button>
             </div>
             <table class="dashboard-table">
               <thead>
@@ -283,7 +288,7 @@
                   <th>Service</th>
                   <th>Description</th>
                   <th>Insert Type</th>
-                  <th>Action</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="services-table-body">
@@ -504,9 +509,14 @@
         <!-- TAB 3: VISUALS GALLERY -->
         <div class="tab-content-panel" id="tab-gallery">
           <section class="dashboard-section table-wrapper">
-            <div class="dashboard-section__head">
-              <h3 class="serif-font">Visuals Gallery Manager</h3>
-              <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Add, edit, or replace photos and videos in the "From the Chair" homepage gallery.</p>
+            <div class="dashboard-section__head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+              <div>
+                <h3 class="serif-font">Visuals Gallery Manager</h3>
+                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Add, edit, or delete photos and videos shown in the "From the Chair" gallery section.</p>
+              </div>
+              <button id="add-gallery-item-btn" class="btn btn--solid" style="padding:0.8rem 1.8rem;font-size:0.8rem;white-space:nowrap;">
+                + Add New Media Item
+              </button>
             </div>
             <table class="dashboard-table">
               <thead>
@@ -515,7 +525,7 @@
                   <th>Title</th>
                   <th>Section Tag</th>
                   <th>Type</th>
-                  <th>Action</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="gallery-table-body">

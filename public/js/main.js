@@ -7,143 +7,155 @@ document.addEventListener('DOMContentLoaded', () => {
   loadServices();
   initGallery();
   loadCmsContent();
+  initCounterAnimation();
   document.getElementById('year-label').textContent = new Date().getFullYear();
 });
 
-// Helper to check if URL represents video media
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+
 function isVideoUrl(url) {
   if (!url) return false;
-  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
-  const lowercaseUrl = url.toLowerCase();
-  return videoExtensions.some(ext => lowercaseUrl.includes(ext) || lowercaseUrl.endsWith(ext));
+  return ['.mp4', '.webm', '.ogg', '.mov'].some(ext => url.toLowerCase().includes(ext));
 }
 
-// Helper to render media element dynamically (picture or video)
+function placeholderHTML(label = 'No media yet', subtext = 'Upload from dashboard') {
+  return `
+    <div class="media-placeholder">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14
+             m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      </svg>
+      <p>${label}</p>
+      <small>${subtext}</small>
+    </div>`;
+}
+
 function renderMediaElement(containerId, url, altText = '') {
   const container = document.getElementById(containerId);
-  if (!container || !url) return;
+  if (!container) return;
   container.innerHTML = '';
-  
+  if (!url) {
+    container.innerHTML = placeholderHTML();
+    return;
+  }
   if (isVideoUrl(url)) {
     const video = document.createElement('video');
-    video.src = url;
-    video.autoplay = true;
-    video.loop = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.style.width = '100%';
-    video.style.height = '100%';
-    video.style.objectFit = 'cover';
+    video.src = url; video.autoplay = true; video.loop = true;
+    video.muted = true; video.playsInline = true;
+    Object.assign(video.style, { width: '100%', height: '100%', objectFit: 'cover' });
     container.appendChild(video);
   } else {
     const img = document.createElement('img');
-    img.src = url;
-    img.alt = altText;
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.objectFit = 'cover';
+    img.src = url; img.alt = altText;
+    Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover' });
     container.appendChild(img);
   }
 }
 
-// 1. THEME SWITCHER
+// ─── 1. THEME SWITCHER ──────────────────────────────────────────────────────
+
 function initTheme() {
   const toggleBtn = document.getElementById('theme-toggle');
   const icon = document.getElementById('theme-icon');
   const savedTheme = localStorage.getItem('theme') || 'light';
-  
   document.documentElement.setAttribute('data-theme', savedTheme);
   updateThemeIcon(savedTheme, icon);
 
   toggleBtn.addEventListener('click', () => {
-    const currentTheme = document.documentElement.getAttribute('data-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-    updateThemeIcon(newTheme, icon);
-    showToast(`Switched to ${newTheme} theme`);
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    updateThemeIcon(next, icon);
+    showToast(`Switched to ${next} theme`);
   });
 }
 
 function updateThemeIcon(theme, icon) {
   if (theme === 'dark') {
-    // Moon Icon SVG
     icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />';
   } else {
-    // Sun Icon SVG
     icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />';
   }
 }
 
-// 2. SHRINK NAVIGATION HEADER ON SCROLL
+// ─── 2. NAV SCROLL ──────────────────────────────────────────────────────────
+
 function initNavScroll() {
   const header = document.getElementById('nav');
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
+    header.classList.toggle('scrolled', window.scrollY > 50);
   });
 }
 
-// 3. OBSERVE ELEMENTS FOR SMOOTH REVEALS
+// ─── 3. INTERSECTION OBSERVER (REVEAL) ─────────────────────────────────────
+
 function initIntersectionObserver() {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add('active');
-        observer.unobserve(entry.target); // Reveal only once
+        observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0.12 });
 
-  // Initial elements
   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-  
-  // Expose observer globally so dynamic items can use it
   window.revealObserver = observer;
 }
 
-// 4. FETCH AND RENDER DYNAMIC SERVICES CATALOG
+// ─── 4. SERVICES CATALOG ────────────────────────────────────────────────────
+
 let servicesList = [];
 
 async function loadServices() {
   const container = document.getElementById('services-list');
   if (!container) return;
+
   try {
     const res = await fetch('/api/services');
     if (!res.ok) throw new Error('API failed');
     servicesList = await res.json();
-
     container.innerHTML = '';
-    
+
     servicesList.forEach((s, idx) => {
       const card = document.createElement('div');
-      card.className = 'product-card reveal'; // Reuses premium card layout styling
-      
+      card.className = 'product-card reveal';
+      // Stagger animation delay
+      card.style.animationDelay = `${idx * 80}ms`;
+
       const idxStr = String(idx + 1).padStart(2, '0');
-      
       let mediaMarkup = '';
-      if (isVideoUrl(s.media_path)) {
+
+      if (!s.media_path) {
+        // Styled placeholder when no image uploaded yet
         mediaMarkup = `
-          <video src="${s.media_path}" autoplay loop muted playsinline class="product-card__img product-card__img--primary" loading="lazy"></video>
+          <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;
+            justify-content:center;gap:0.5rem;background:linear-gradient(135deg,hsl(var(--card-bg)),
+            hsla(var(--primary-color),0.04));color:hsla(var(--text-color),0.3);">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0
+                   012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <small style="font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;">No media</small>
+          </div>`;
+      } else if (isVideoUrl(s.media_path)) {
+        mediaMarkup = `
+          <video src="${s.media_path}" autoplay loop muted playsinline
+            class="product-card__img product-card__img--primary" loading="lazy"></video>
           <div class="video-play-indicator">
             <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          </div>
-        `;
+          </div>`;
       } else {
-        mediaMarkup = `
-          <img src="${s.media_path}" alt="${s.name}" class="product-card__img product-card__img--primary" loading="lazy">
-        `;
+        mediaMarkup = `<img src="${s.media_path}" alt="${s.name}"
+          class="product-card__img product-card__img--primary" loading="lazy">`;
       }
 
       card.innerHTML = `
         <div class="product-card__images">
-          <div class="service-media-container">
-            ${mediaMarkup}
-          </div>
+          <div class="service-media-container">${mediaMarkup}</div>
           <div class="product-card__overlay">
             <button class="product-card__add-btn view-service-media-btn" data-id="${s.id}">View Showcase</button>
           </div>
@@ -151,66 +163,56 @@ async function loadServices() {
         <div class="product-card__content">
           <span class="product-card__tagline">№ ${idxStr} &middot; Hair Design</span>
           <h3 class="product-card__name">${s.name}</h3>
-          <p style="font-size: 0.85rem; line-height: 1.5; margin-top: 0.5rem; color: hsla(var(--text-color), 0.7);">${s.description}</p>
-        </div>
-      `;
+          <p style="font-size:0.85rem;line-height:1.55;margin-top:0.5rem;color:hsla(var(--text-color),0.7);">
+            ${s.description}
+          </p>
+        </div>`;
 
       container.appendChild(card);
-      
-      // Wire up card 3D tilt
       apply3DTilt(card);
-      
-      // Observe dynamic element
-      if (window.revealObserver) {
-        window.revealObserver.observe(card);
-      }
+      if (window.revealObserver) window.revealObserver.observe(card);
     });
 
-    // Wire up View Showcase button listeners
+    // Wire up "View Showcase" buttons
     container.querySelectorAll('.view-service-media-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const id = parseInt(e.target.dataset.id);
         const service = servicesList.find(s => s.id === id);
-        if (service) {
-          const modal = document.getElementById('lightbox-modal');
-          const content = document.getElementById('lightbox-content');
-          openLightbox({
-            type: isVideoUrl(service.media_path) ? 'video' : 'image',
-            url: service.media_path,
-            title: service.name
-          }, modal, content);
+        if (!service || !service.media_path) {
+          showToast('No media uploaded for this service yet.');
+          return;
         }
+        openLightbox({
+          type: isVideoUrl(service.media_path) ? 'video' : 'image',
+          url: service.media_path,
+          title: service.name
+        }, document.getElementById('lightbox-modal'), document.getElementById('lightbox-content'));
       });
     });
 
   } catch (error) {
     console.error('Error loading services:', error);
-    container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #c94c4c;">Failed to load services catalog. Please check that the server is running.</div>`;
+    container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#c94c4c;">
+      Failed to load services catalog. Please check that the server is running.</div>`;
   }
 }
 
-// 5. 3D TILT EFFECT
+// ─── 5. 3D TILT ──────────────────────────────────────────────────────────────
+
 function apply3DTilt(card) {
   card.addEventListener('mousemove', (e) => {
     const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const px = (x / rect.width) - 0.5;
-    const py = (y / rect.height) - 0.5;
-    
-    const rotateX = py * -16;
-    const rotateY = px * 16;
-    
-    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px)`;
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `perspective(1000px) rotateX(${py * -14}deg) rotateY(${px * 14}deg) translateY(-5px)`;
   });
-
   card.addEventListener('mouseleave', () => {
-    card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)`;
+    card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
   });
 }
 
-// 6. MEDIA GALLERY & LIGHTBOX
+// ─── 6. GALLERY & LIGHTBOX ──────────────────────────────────────────────────
+
 let galleryDataList = [];
 
 async function initGallery() {
@@ -218,201 +220,263 @@ async function initGallery() {
   const modal = document.getElementById('lightbox-modal');
   const closeBtn = document.getElementById('lightbox-close');
   const content = document.getElementById('lightbox-content');
-
   if (!container) return;
 
   try {
     const res = await fetch('/api/gallery');
-    if (!res.ok) throw new Error('Failed to fetch gallery items');
+    if (!res.ok) throw new Error('Failed to fetch gallery');
     galleryDataList = await res.json();
-
     container.innerHTML = '';
 
-    galleryDataList.forEach(item => {
-      const card = document.createElement('div');
-      card.className = 'gallery-card reveal';
-      
-      const iconMarkup = item.type === 'video' 
-        ? `<svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`
-        : `<svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>`;
-
-      card.innerHTML = `
-        <img src="${item.thumb}" alt="${item.title}" class="gallery-card__media" loading="lazy">
-        <div class="gallery-card__overlay">
-          <div class="gallery-card__icon">${iconMarkup}</div>
-          <h4 class="gallery-card__title">${item.title}</h4>
-          <span class="gallery-card__tag">${item.tag}</span>
+    if (galleryDataList.length === 0) {
+      container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;">
+        <div class="media-placeholder" style="max-width:400px;margin:0 auto;">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14
+                 m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <p>Gallery is empty</p>
+          <small>Add photos & videos from the dashboard</small>
         </div>
-      `;
+      </div>`;
+    } else {
+      galleryDataList.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'gallery-card reveal';
+        card.style.animationDelay = `${idx * 60}ms`;
 
-      card.addEventListener('click', () => openLightbox(item, modal, content));
-      container.appendChild(card);
+        const iconSvg = item.type === 'video'
+          ? `<svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`
+          : `<svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>`;
 
-      if (window.revealObserver) {
-        window.revealObserver.observe(card);
-      }
-    });
+        card.innerHTML = `
+          <img src="${item.thumb || item.url}" alt="${item.title}" class="gallery-card__media" loading="lazy">
+          <div class="gallery-card__overlay">
+            <div class="gallery-card__icon">${iconSvg}</div>
+            <h4 class="gallery-card__title">${item.title}</h4>
+            <span class="gallery-card__tag">${item.tag || ''}</span>
+          </div>`;
+
+        card.addEventListener('click', () => openLightbox(item, modal, content));
+        container.appendChild(card);
+        if (window.revealObserver) window.revealObserver.observe(card);
+      });
+    }
 
   } catch (error) {
-    console.error('Error loading gallery details:', error);
-    container.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #c94c4c;">Failed to load visual gallery.</p>`;
+    console.error('Error loading gallery:', error);
+    container.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#c94c4c;">Failed to load gallery.</p>`;
   }
 
-  // Lightbox Close triggers
   closeBtn.addEventListener('click', () => closeLightbox(modal, content));
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeLightbox(modal, content);
-  });
-
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeLightbox(modal, content); });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('active')) {
-      closeLightbox(modal, content);
-    }
+    if (e.key === 'Escape' && modal.classList.contains('active')) closeLightbox(modal, content);
   });
 }
 
 function openLightbox(item, modal, content) {
   content.innerHTML = '';
-  
   if (item.type === 'video') {
     const video = document.createElement('video');
-    video.src = item.url;
-    video.controls = true;
-    video.autoplay = true;
-    video.playsInline = true;
+    video.src = item.url; video.controls = true;
+    video.autoplay = true; video.playsInline = true;
     content.appendChild(video);
   } else {
     const img = document.createElement('img');
-    img.src = item.url;
-    img.alt = item.title;
+    img.src = item.url; img.alt = item.title || '';
     content.appendChild(img);
   }
-
   modal.classList.add('active');
 }
 
 function closeLightbox(modal, content) {
   modal.classList.remove('active');
   const video = content.querySelector('video');
-  if (video) {
-    video.pause();
-    video.src = '';
-    video.load();
-  }
-  setTimeout(() => {
-    content.innerHTML = '';
-  }, 400);
+  if (video) { video.pause(); video.src = ''; video.load(); }
+  setTimeout(() => { content.innerHTML = ''; }, 400);
 }
 
-// 7. TOAST MANAGER
+// ─── 7. TOAST ────────────────────────────────────────────────────────────────
+
 function showToast(message) {
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.innerHTML = `
     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
     </svg>
-    <span>${message}</span>
-  `;
+    <span>${message}</span>`;
   container.appendChild(toast);
-
   setTimeout(() => {
     toast.classList.add('fade-out');
     toast.addEventListener('transitionend', () => toast.remove());
   }, 3000);
 }
 
-// 8. DYNAMIC CMS BINDINGS (Binds all copy and photo/video inserts)
+// ─── 8. COUNTER ANIMATION (Reservation stats) ───────────────────────────────
+
+function initCounterAnimation() {
+  const counters = document.querySelectorAll('.res-stat-num');
+  if (!counters.length) return;
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  counters.forEach(c => observer.observe(c));
+}
+
+function animateCounter(el) {
+  const target = parseInt(el.dataset.target, 10);
+  const duration = 1800;
+  const startTime = performance.now();
+
+  function update(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    // Cubic ease-out
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(ease * target);
+    if (progress < 1) requestAnimationFrame(update);
+    else el.textContent = target;
+  }
+
+  requestAnimationFrame(update);
+}
+
+// ─── 9. CMS CONTENT BINDINGS ─────────────────────────────────────────────────
+
 async function loadCmsContent() {
   try {
     const res = await fetch('/api/content');
     if (!res.ok) throw new Error('CMS API failed');
     const content = await res.json();
 
-    const setCmsText = (id, key) => {
+    const setText = (id, key) => {
       const el = document.getElementById(id);
-      if (el && content[key]) {
-        el.innerHTML = content[key].replace(/\n/g, '<br>');
-      }
+      if (el && content[key]) el.innerHTML = content[key].replace(/\n/g, '<br>');
     };
 
-    // Bind Brand Info & Hero
-    setCmsText('cms-logo', 'logo_text');
-    setCmsText('cms-hero-title', 'hero_title');
-    setCmsText('cms-hero-desc', 'hero_desc');
-    const heroImage = document.getElementById('cms-hero-image');
-    if (heroImage && content['hero_image_url']) {
-      heroImage.src = content['hero_image_url'];
+    // ── Brand & Hero ──
+    setText('cms-logo', 'logo_text');
+    setText('cms-hero-title', 'hero_title');
+    setText('cms-hero-desc', 'hero_desc');
+
+    // Hero image / placeholder
+    const heroFrame = document.getElementById('hero-frame');
+    if (heroFrame) {
+      if (content['hero_image_url']) {
+        if (isVideoUrl(content['hero_image_url'])) {
+          heroFrame.innerHTML = `<video src="${content['hero_image_url']}" autoplay loop muted playsinline
+            id="cms-hero-image" style="width:100%;height:100%;object-fit:cover;"></video>`;
+        } else {
+          heroFrame.innerHTML = `<img id="cms-hero-image" src="${content['hero_image_url']}"
+            alt="Atelier Gaby" style="width:100%;height:100%;object-fit:cover;">`;
+        }
+      } else {
+        // Styled placeholder
+        heroFrame.innerHTML = `
+          <div class="media-placeholder" style="min-height:380px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0
+                   012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <p>Hero image</p>
+            <small>Upload from dashboard → Site Content</small>
+          </div>`;
+      }
     }
 
-    // Bind Intro Text & Philosophy
-    setCmsText('cms-intro-title', 'intro_title');
-    setCmsText('cms-intro-desc1', 'intro_desc1');
-    setCmsText('cms-intro-desc2', 'intro_desc2');
+    // ── Intro ──
+    setText('cms-intro-title', 'intro_title');
+    setText('cms-intro-desc1', 'intro_desc1');
+    setText('cms-intro-desc2', 'intro_desc2');
 
-    // Bind Intro Inserts ( Bridal & Certificate Media )
+    // Intro media inserts
     renderMediaElement('intro-bridal-placeholder', content['intro_bridal_photo'], 'Bridal Showcase');
     renderMediaElement('intro-certificates-placeholder', content['intro_certificates_photo'], 'Expert Certificates');
 
-    // Bind Hours
-    setCmsText('cms-hours-summer-title', 'hours_summer_title');
-    setCmsText('cms-hours-summer-line1', 'hours_summer_line1');
-    setCmsText('cms-hours-summer-line2', 'hours_summer_line2');
-    setCmsText('cms-hours-summer-line3', 'hours_summer_line3');
+    // ── Hours ──
+    setText('cms-hours-summer-title', 'hours_summer_title');
+    setText('cms-hours-summer-line1', 'hours_summer_line1');
+    setText('cms-hours-summer-line2', 'hours_summer_line2');
+    setText('cms-hours-summer-line3', 'hours_summer_line3');
+    setText('cms-hours-winter-title', 'hours_winter_title');
+    setText('cms-hours-winter-line1', 'hours_winter_line1');
+    setText('cms-hours-winter-line2', 'hours_winter_line2');
+    setText('cms-hours-winter-line3', 'hours_winter_line3');
 
-    setCmsText('cms-hours-winter-title', 'hours_winter_title');
-    setCmsText('cms-hours-winter-line1', 'hours_winter_line1');
-    setCmsText('cms-hours-winter-line2', 'hours_winter_line2');
-    setCmsText('cms-hours-winter-line3', 'hours_winter_line3');
-
-    // Bind Address Details
-    setCmsText('cms-address-title', 'address_title');
-    setCmsText('cms-address-line1', 'address_line1');
-    setCmsText('cms-address-line2', 'address_line2');
-    setCmsText('cms-address-line3', 'address_line3');
-
+    // ── Address ──
+    setText('cms-address-title', 'address_title');
+    setText('cms-address-line1', 'address_line1');
+    setText('cms-address-line2', 'address_line2');
+    setText('cms-address-line3', 'address_line3');
     const mapLink = document.getElementById('cms-address-map-link');
-    if (mapLink && content['address_map_link']) {
-      mapLink.href = content['address_map_link'];
+    if (mapLink && content['address_map_link']) mapLink.href = content['address_map_link'];
+
+    // ── Contact ──
+    setText('cms-contact-title', 'contact_title');
+    setText('cms-contact-phone', 'contact_phone');
+
+    const whatsappNum = content['contact_whatsapp'];
+    if (whatsappNum) {
+      const waEl = document.getElementById('cms-contact-whatsapp');
+      const waLink = document.getElementById('cms-contact-whatsapp-link');
+      if (waEl) waEl.textContent = whatsappNum;
+      if (waLink) waLink.href = `https://wa.me/${whatsappNum.replace(/[^\d+]/g, '')}`;
     }
 
-    // Bind Contacts & Social Links
-    setCmsText('cms-contact-title', 'contact_title');
-    setCmsText('cms-contact-phone', 'contact_phone');
-
-    const whatsapp = document.getElementById('cms-contact-whatsapp');
-    if (whatsapp && content['contact_whatsapp']) {
-      whatsapp.textContent = content['contact_whatsapp'];
-      document.getElementById('cms-contact-whatsapp-link').href = `https://wa.me/${content['contact_whatsapp'].replace(/[^\d+]/g, '')}`;
+    const emailVal = content['contact_email'];
+    if (emailVal) {
+      const emailEl = document.getElementById('cms-contact-email');
+      const emailLink = document.getElementById('cms-contact-email-link');
+      if (emailEl) emailEl.textContent = emailVal;
+      if (emailLink) emailLink.href = `mailto:${emailVal}`;
     }
 
-    const email = document.getElementById('cms-contact-email');
-    if (email && content['contact_email']) {
-      email.textContent = content['contact_email'];
-      document.getElementById('cms-contact-email-link').href = `mailto:${content['contact_email']}`;
+    const instaVal = content['credentials_instagram'];
+    if (instaVal) {
+      const instaEl = document.getElementById('cms-credentials-instagram');
+      const instaLink = document.getElementById('cms-credentials-instagram-link');
+      if (instaEl) instaEl.textContent = instaVal;
+      if (instaLink) instaLink.href = `https://instagram.com/${instaVal}`;
     }
 
-    const insta = document.getElementById('cms-credentials-instagram');
-    if (insta && content['credentials_instagram']) {
-      insta.textContent = content['credentials_instagram'];
-      document.getElementById('cms-credentials-instagram-link').href = `https://instagram.com/${content['credentials_instagram']}`;
+    const fbVal = content['credentials_facebook'];
+    if (fbVal) {
+      const fbEl = document.getElementById('cms-credentials-facebook');
+      const fbLink = document.getElementById('cms-credentials-facebook-link');
+      if (fbEl) fbEl.textContent = fbVal;
+      if (fbLink) fbLink.href = `https://facebook.com/${encodeURIComponent(fbVal)}`;
     }
 
-    const facebook = document.getElementById('cms-credentials-facebook');
-    if (facebook && content['credentials_facebook']) {
-      facebook.textContent = content['credentials_facebook'];
-      document.getElementById('cms-credentials-facebook-link').href = `https://facebook.com/${encodeURIComponent(content['credentials_facebook'])}`;
+    // ── Reservation CTA Buttons (from CMS phone & whatsapp) ──
+    const resWa = document.getElementById('cms-reservation-whatsapp');
+    if (resWa && whatsappNum) {
+      resWa.href = `https://wa.me/${whatsappNum.replace(/[^\d+]/g, '')}`;
+    }
+    const resPhone = document.getElementById('cms-reservation-phone');
+    if (resPhone && content['contact_phone']) {
+      resPhone.href = `tel:${content['contact_phone'].replace(/[^\d+]/g, '')}`;
     }
 
-    // Bind Footer Info
-    setCmsText('cms-footer-logo', 'logo_text');
-    setCmsText('cms-footer-desc', 'footer_desc');
-    setCmsText('cms-footer-address', 'footer_address');
-    setCmsText('cms-footer-phone', 'footer_phone');
-    setCmsText('cms-footer-email', 'footer_email');
+    // ── Footer ──
+    setText('cms-footer-logo', 'logo_text');
+    setText('cms-footer-desc', 'footer_desc');
+    setText('cms-footer-address', 'footer_address');
+    setText('cms-footer-phone', 'footer_phone');
+    setText('cms-footer-email', 'footer_email');
 
   } catch (error) {
-    console.error('Error loading storefront CMS content:', error);
+    console.error('Error loading CMS content:', error);
   }
 }

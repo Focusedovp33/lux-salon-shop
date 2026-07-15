@@ -10,192 +10,122 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Configure Multer Storage for local uploads (supports pictures, videos, files of any size)
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadPath = path.join(__dirname, 'public', 'uploads');
-    // Ensure upload directory exists
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
+    if (!fs.existsSync(uploadPath)) fs.mkdirSync(uploadPath, { recursive: true });
     cb(null, uploadPath);
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    cb(null, file.fieldname + '-' + uniqueSuffix + ext);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
   }
 });
 
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 500 * 1024 * 1024 } // 500MB generous limit for large videos and files
-});
+const upload = multer({ storage, limits: { fileSize: 500 * 1024 * 1024 } });
 
-// Simple Auth Middleware
 const checkAuth = (req, res, next) => {
-  const key = req.headers['x-access-key'];
-  if (key === 'gaby123') {
-    next();
-  } else {
-    res.status(401).json({ error: 'Unauthorized: Invalid access key.' });
-  }
+  if (req.headers['x-access-key'] === 'gaby123') next();
+  else res.status(401).json({ error: 'Unauthorized' });
 };
 
-// Helper to run DB queries as promises
-const dbQuery = (query, params = []) => {
-  return new Promise((resolve, reject) => {
-    db.all(query, params, (err, rows) => {
-      if (err) reject(err);
-      else resolve(rows);
-    });
-  });
-};
+const dbQuery = (q, p = []) => new Promise((res, rej) => db.all(q, p, (e, r) => e ? rej(e) : res(r)));
+const dbRun = (q, p = []) => new Promise((res, rej) => db.run(q, p, function(e) { e ? rej(e) : res({ id: this.lastID, changes: this.changes }); }));
+const dbGet = (q, p = []) => new Promise((res, rej) => db.get(q, p, (e, r) => e ? rej(e) : res(r)));
 
-const dbRun = (query, params = []) => {
-  return new Promise((resolve, reject) => {
-    db.run(query, params, function (err) {
-      if (err) reject(err);
-      else resolve({ id: this.lastID, changes: this.changes });
-    });
-  });
-};
-
-const dbGet = (query, params = []) => {
-  return new Promise((resolve, reject) => {
-    db.get(query, params, (err, row) => {
-      if (err) reject(err);
-      else resolve(row);
-    });
-  });
-};
-
-// --- FILE UPLOADS API ---
-
-// Upload a file locally (image, video, or anything)
+// File upload
 app.post('/api/admin/upload', checkAuth, upload.single('file'), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded.' });
-  }
-  const relativePath = `/uploads/${req.file.filename}`;
-  res.json({ success: true, url: relativePath });
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
+  res.json({ success: true, url: `/uploads/${req.file.filename}` });
 });
 
-// --- SERVICES APIs ---
-
-// 1. Get all services
+// Services
 app.get('/api/services', async (req, res) => {
-  try {
-    const services = await dbQuery("SELECT * FROM services ORDER BY order_index ASC");
-    res.json(services);
-  } catch (error) {
-    console.error('Error fetching services:', error);
-    res.status(500).json({ error: 'Failed to fetch services.' });
-  }
+  try { res.json(await dbQuery('SELECT * FROM services ORDER BY order_index ASC')); }
+  catch (e) { res.status(500).json({ error: 'Failed to fetch services.' }); }
 });
 
-// 2. Update service details & media insert (Admin only)
-app.post('/api/admin/services/:id/update', checkAuth, async (req, res) => {
-  const { id } = req.params;
+app.post('/api/admin/services/add', checkAuth, async (req, res) => {
   const { name, description, media_path, media_type } = req.body;
-
-  if (!name || !description || !media_path) {
-    return res.status(400).json({ error: 'Name, description, and media path are required.' });
-  }
-
+  if (!name || !description) return res.status(400).json({ error: 'Name and description required.' });
   try {
-    const result = await dbRun(
-      `UPDATE services 
-       SET name = ?, description = ?, media_path = ?, media_type = ? 
-       WHERE id = ?`,
-      [name, description, media_path, media_type || 'image', id]
-    );
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Service not found.' });
-    }
-    res.json({ success: true, message: 'Service updated successfully.' });
-  } catch (error) {
-    console.error('Error updating service details:', error);
-    res.status(500).json({ error: 'Failed to update service.' });
-  }
+    const maxRow = await dbGet('SELECT MAX(order_index) as max FROM services');
+    const nextOrder = (maxRow?.max || 0) + 1;
+    const result = await dbRun('INSERT INTO services (name, description, media_path, media_type, order_index) VALUES (?, ?, ?, ?, ?)',
+      [name, description, media_path || '', media_type || 'image', nextOrder]);
+    res.json({ success: true, id: result.id });
+  } catch (e) { res.status(500).json({ error: 'Failed to add service.' }); }
 });
 
-// --- SITE CONTENT (CMS) APIs ---
+app.post('/api/admin/services/:id/update', checkAuth, async (req, res) => {
+  const { name, description, media_path, media_type } = req.body;
+  if (!name || !description) return res.status(400).json({ error: 'Name and description required.' });
+  try {
+    const r = await dbRun('UPDATE services SET name = ?, description = ?, media_path = ?, media_type = ? WHERE id = ?',
+      [name, description, media_path || '', media_type || 'image', req.params.id]);
+    if (r.changes === 0) return res.status(404).json({ error: 'Service not found.' });
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: 'Failed to update service.' }); }
+});
 
-// 3. Get all site copy configurations
+app.delete('/api/admin/services/:id', checkAuth, async (req, res) => {
+  try {
+    await dbRun('DELETE FROM services WHERE id = ?', [req.params.id]);
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: 'Failed to delete service.' }); }
+});
+
+// Site Content
 app.get('/api/content', async (req, res) => {
   try {
-    const rows = await dbQuery("SELECT * FROM site_content");
+    const rows = await dbQuery('SELECT * FROM site_content');
     const content = {};
-    rows.forEach(row => {
-      content[row.content_key] = row.content_value;
-    });
+    rows.forEach(r => { content[r.content_key] = r.content_value; });
     res.json(content);
-  } catch (error) {
-    console.error('Error fetching site content:', error);
-    res.status(500).json({ error: 'Failed to fetch site content.' });
-  }
+  } catch (e) { res.status(500).json({ error: 'Failed to fetch content.' }); }
 });
 
-// 4. Update site copy configurations (Admin only)
 app.post('/api/content', checkAuth, async (req, res) => {
-  const updates = req.body; 
-  
   try {
-    for (const key of Object.keys(updates)) {
-      await dbRun(
-        `REPLACE INTO site_content (content_key, content_value) VALUES (?, ?)`,
-        [key, updates[key]]
-      );
+    for (const key of Object.keys(req.body)) {
+      await dbRun('REPLACE INTO site_content (content_key, content_value) VALUES (?, ?)', [key, req.body[key]]);
     }
-    res.json({ success: true, message: 'Storefront copy updated successfully.' });
-  } catch (error) {
-    console.error('Error updating site content:', error);
-    res.status(500).json({ error: 'Failed to update site content.' });
-  }
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: 'Failed to update content.' }); }
 });
 
-// --- DYNAMIC GALLERY MEDIA APIs ---
-
-// 5. Get all gallery items
+// Gallery
 app.get('/api/gallery', async (req, res) => {
-  try {
-    const gallery = await dbQuery("SELECT * FROM gallery_media ORDER BY id ASC");
-    res.json(gallery);
-  } catch (error) {
-    console.error('Error fetching gallery:', error);
-    res.status(500).json({ error: 'Failed to fetch gallery items.' });
-  }
+  try { res.json(await dbQuery('SELECT * FROM gallery_media ORDER BY id ASC')); }
+  catch (e) { res.status(500).json({ error: 'Failed to fetch gallery.' }); }
 });
 
-// 6. Update gallery item details (Admin only)
-app.post('/api/admin/gallery/:id/update', checkAuth, async (req, res) => {
-  const { id } = req.params;
+app.post('/api/admin/gallery/add', checkAuth, async (req, res) => {
   const { type, title, tag, url, thumb } = req.body;
-
-  if (!type || !title || !url || !thumb) {
-    return res.status(400).json({ error: 'Type, Title, URL, and Thumbnail are required.' });
-  }
-
+  if (!type || !title || !url) return res.status(400).json({ error: 'Type, title, and url required.' });
   try {
-    const result = await dbRun(
-      `UPDATE gallery_media 
-       SET type = ?, title = ?, tag = ?, url = ?, thumb = ? 
-       WHERE id = ?`,
-      [type, title, tag, url, thumb, id]
-    );
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Gallery item not found.' });
-    }
-    res.json({ success: true, message: 'Gallery item updated successfully.' });
-  } catch (error) {
-    console.error('Error updating gallery details:', error);
-    res.status(500).json({ error: 'Failed to update gallery item.' });
-  }
+    const result = await dbRun('INSERT INTO gallery_media (type, title, tag, url, thumb) VALUES (?, ?, ?, ?, ?)',
+      [type, title, tag || '', url, thumb || url]);
+    res.json({ success: true, id: result.id });
+  } catch (e) { res.status(500).json({ error: 'Failed to add gallery item.' }); }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+app.post('/api/admin/gallery/:id/update', checkAuth, async (req, res) => {
+  const { type, title, tag, url, thumb } = req.body;
+  if (!type || !title || !url) return res.status(400).json({ error: 'Type, title, and url required.' });
+  try {
+    const r = await dbRun('UPDATE gallery_media SET type = ?, title = ?, tag = ?, url = ?, thumb = ? WHERE id = ?',
+      [type, title, tag || '', url, thumb || url, req.params.id]);
+    if (r.changes === 0) return res.status(404).json({ error: 'Gallery item not found.' });
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: 'Failed to update gallery item.' }); }
 });
+
+app.delete('/api/admin/gallery/:id', checkAuth, async (req, res) => {
+  try {
+    await dbRun('DELETE FROM gallery_media WHERE id = ?', [req.params.id]);
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: 'Failed to delete gallery item.' }); }
+});
+
+app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));

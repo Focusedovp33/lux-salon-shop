@@ -75,6 +75,16 @@ function initDashboardPanel() {
   loadGallery();
   initGalleryModal();
   initFileUploaders();
+
+  // Add New Service button
+  document.getElementById('add-service-btn')?.addEventListener('click', () => {
+    openServiceModal(null); // null = add mode
+  });
+
+  // Add New Gallery Item button
+  document.getElementById('add-gallery-item-btn')?.addEventListener('click', () => {
+    openGalleryModal(null); // null = add mode
+  });
 }
 
 // 3. TABS SWITCHING
@@ -113,28 +123,36 @@ async function loadServices() {
     servicesCatalog = await res.json();
 
     container.innerHTML = '';
+    if (servicesCatalog.length === 0) {
+      container.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:hsla(var(--text-color),0.5);">No services yet. Click "+ Add New Service" to start.</td></tr>`;
+      return;
+    }
     servicesCatalog.forEach(s => {
-      const mediaHtml = isVideoUrl(s.media_path)
-        ? `<video src="${s.media_path}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;" muted></video>`
-        : `<img src="${s.media_path}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;">`;
+      const mediaHtml = s.media_path
+        ? (isVideoUrl(s.media_path)
+          ? `<video src="${s.media_path}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
+          : `<img src="${s.media_path}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`)
+        : `<div style="width:80px;height:50px;border-radius:4px;background:hsla(var(--border-color),0.3);display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:hsla(var(--text-color),0.4);">No media</div>`;
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><strong>#${s.id}</strong></td>
         <td>
-          <div style="display: flex; align-items: center; gap: 1rem;">
+          <div style="display:flex;align-items:center;gap:1rem;">
             ${mediaHtml}
             <strong>${s.name}</strong>
           </div>
         </td>
-        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${s.description}</td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.description}</td>
         <td>
           <span class="status-badge status-badge--${s.media_type === 'video' ? 'pending' : 'completed'}">
-            ${s.media_type}
+            ${s.media_type || 'image'}
           </span>
         </td>
-        <td>
-          <button class="inventory-save-btn edit-service-btn" data-id="${s.id}">Edit Service</button>
+        <td style="display:flex;gap:0.5rem;">
+          <button class="inventory-save-btn edit-service-btn" data-id="${s.id}">Edit</button>
+          <button class="inventory-save-btn delete-service-btn" data-id="${s.id}"
+            style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
         </td>
       `;
       container.appendChild(tr);
@@ -145,6 +163,24 @@ async function loadServices() {
         const id = parseInt(e.target.dataset.id);
         const service = servicesCatalog.find(s => s.id === id);
         if (service) openServiceModal(service);
+      });
+    });
+
+    container.querySelectorAll('.delete-service-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const id = e.target.dataset.id;
+        if (!confirm(`Delete service #${id}? This cannot be undone.`)) return;
+        try {
+          const res = await fetch(`/api/admin/services/${id}`, {
+            method: 'DELETE',
+            headers: { 'x-access-key': adminPasscode }
+          });
+          if (!res.ok) throw new Error('Delete failed');
+          showToast('Service deleted.');
+          loadServices();
+        } catch (err) {
+          showToast('Failed to delete service.');
+        }
       });
     });
 
@@ -162,18 +198,13 @@ function initServiceModal() {
   const form = document.getElementById('service-modal-form');
 
   const closeModal = () => modal.classList.remove('active');
-
   closeBtn.addEventListener('click', closeModal);
   cancelBtn.addEventListener('click', closeModal);
-  
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('edit-service-id').value;
-    
     const serviceData = {
       name: document.getElementById('edit-service-name').value,
       description: document.getElementById('edit-service-desc').value,
@@ -181,38 +212,37 @@ function initServiceModal() {
       media_path: document.getElementById('edit-service-media-path').value
     };
 
+    const isAdd = !id;
+    const url = isAdd ? '/api/admin/services/add' : `/api/admin/services/${id}/update`;
+
     try {
-      const res = await fetch(`/api/admin/services/${id}/update`, {
+      const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-key': adminPasscode
-        },
+        headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
         body: JSON.stringify(serviceData)
       });
-
-      if (!res.ok) throw new Error('Service update failed');
+      if (!res.ok) throw new Error('Service save failed');
       const result = await res.json();
-
       if (result.success) {
-        showToast('Service updated successfully!');
+        showToast(isAdd ? 'New service added!' : 'Service updated!');
         closeModal();
         loadServices();
       }
     } catch (err) {
       console.error(err);
-      showToast('Failed to update service details.');
+      showToast('Failed to save service.');
     }
   });
 }
 
 function openServiceModal(s) {
-  document.getElementById('edit-service-id').value = s.id;
-  document.getElementById('edit-service-name').value = s.name || '';
-  document.getElementById('edit-service-desc').value = s.description || '';
-  document.getElementById('edit-service-media-type').value = s.media_type || 'image';
-  document.getElementById('edit-service-media-path').value = s.media_path || '';
-
+  const modalTitle = document.querySelector('#service-edit-modal .product-modal-box h3');
+  document.getElementById('edit-service-id').value = s ? s.id : '';
+  document.getElementById('edit-service-name').value = s ? s.name : '';
+  document.getElementById('edit-service-desc').value = s ? s.description : '';
+  document.getElementById('edit-service-media-type').value = s ? (s.media_type || 'image') : 'image';
+  document.getElementById('edit-service-media-path').value = s ? (s.media_path || '') : '';
+  if (modalTitle) modalTitle.textContent = s ? `Edit: ${s.name}` : 'Add New Service';
   document.getElementById('service-edit-modal').classList.add('active');
 }
 
@@ -329,19 +359,25 @@ async function loadGallery() {
     galleryMediaItems = await res.json();
 
     container.innerHTML = '';
+    if (galleryMediaItems.length === 0) {
+      container.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:hsla(var(--text-color),0.5);">Gallery is empty. Click "+ Add New Media Item" to upload your first photo or video.</td></tr>`;
+      return;
+    }
     galleryMediaItems.forEach(item => {
       const mediaHtml = item.type === 'video'
-        ? `<video src="${item.url}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;" muted></video>`
-        : `<img src="${item.thumb}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;">`;
+        ? `<video src="${item.url}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
+        : `<img src="${item.thumb || item.url}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`;
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${mediaHtml}</td>
         <td><strong>${item.title}</strong></td>
-        <td><span class="status-badge" style="background-color: hsla(var(--primary-color), 0.1); color: hsl(var(--primary-color)); font-size: 0.75rem;">${item.tag}</span></td>
+        <td><span class="status-badge" style="background:hsla(var(--primary-color),0.1);color:hsl(var(--primary-color));font-size:0.75rem;">${item.tag || '—'}</span></td>
         <td><span class="status-badge status-badge--${item.type === 'video' ? 'pending' : 'completed'}">${item.type}</span></td>
-        <td>
-          <button class="inventory-save-btn edit-gallery-btn" data-id="${item.id}">Edit Item</button>
+        <td style="display:flex;gap:0.5rem;">
+          <button class="inventory-save-btn edit-gallery-btn" data-id="${item.id}">Edit</button>
+          <button class="inventory-save-btn delete-gallery-btn" data-id="${item.id}"
+            style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
         </td>
       `;
       container.appendChild(tr);
@@ -352,6 +388,24 @@ async function loadGallery() {
         const id = parseInt(e.target.dataset.id);
         const item = galleryMediaItems.find(g => g.id === id);
         if (item) openGalleryModal(item);
+      });
+    });
+
+    container.querySelectorAll('.delete-gallery-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const id = e.target.dataset.id;
+        if (!confirm('Delete this gallery item? This cannot be undone.')) return;
+        try {
+          const res = await fetch(`/api/admin/gallery/${id}`, {
+            method: 'DELETE',
+            headers: { 'x-access-key': adminPasscode }
+          });
+          if (!res.ok) throw new Error('Delete failed');
+          showToast('Gallery item deleted.');
+          loadGallery();
+        } catch (err) {
+          showToast('Failed to delete item.');
+        }
       });
     });
 
@@ -368,59 +422,53 @@ function initGalleryModal() {
   const form = document.getElementById('gallery-modal-form');
 
   const closeModal = () => modal.classList.remove('active');
-
   closeBtn.addEventListener('click', closeModal);
   cancelBtn.addEventListener('click', closeModal);
-  
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('edit-gal-id').value;
-    
     const galData = {
       title: document.getElementById('edit-gal-title').value,
       tag: document.getElementById('edit-gal-tag').value,
       type: document.getElementById('edit-gal-type').value,
       url: document.getElementById('edit-gal-url').value,
-      thumb: document.getElementById('edit-gal-thumb').value
+      thumb: document.getElementById('edit-gal-thumb').value || document.getElementById('edit-gal-url').value
     };
 
+    const isAdd = !id;
+    const url = isAdd ? '/api/admin/gallery/add' : `/api/admin/gallery/${id}/update`;
+
     try {
-      const res = await fetch(`/api/admin/gallery/${id}/update`, {
+      const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-access-key': adminPasscode
-        },
+        headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
         body: JSON.stringify(galData)
       });
-
-      if (!res.ok) throw new Error('Gallery update failed');
+      if (!res.ok) throw new Error('Gallery save failed');
       const result = await res.json();
-
       if (result.success) {
-        showToast('Gallery item updated successfully!');
+        showToast(isAdd ? 'Gallery item added!' : 'Gallery item updated!');
         closeModal();
         loadGallery();
       }
     } catch (err) {
       console.error(err);
-      showToast('Failed to update gallery details.');
+      showToast('Failed to save gallery item.');
     }
   });
 }
 
 function openGalleryModal(item) {
-  document.getElementById('edit-gal-id').value = item.id;
-  document.getElementById('edit-gal-title').value = item.title || '';
-  document.getElementById('edit-gal-tag').value = item.tag || '';
-  document.getElementById('edit-gal-type').value = item.type || 'image';
-  document.getElementById('edit-gal-url').value = item.url || '';
-  document.getElementById('edit-gal-thumb').value = item.thumb || '';
-
+  const modalTitle = document.querySelector('#gallery-edit-modal .product-modal-box h3');
+  document.getElementById('edit-gal-id').value = item ? item.id : '';
+  document.getElementById('edit-gal-title').value = item ? (item.title || '') : '';
+  document.getElementById('edit-gal-tag').value = item ? (item.tag || '') : '';
+  document.getElementById('edit-gal-type').value = item ? (item.type || 'image') : 'image';
+  document.getElementById('edit-gal-url').value = item ? (item.url || '') : '';
+  document.getElementById('edit-gal-thumb').value = item ? (item.thumb || '') : '';
+  if (modalTitle) modalTitle.textContent = item ? `Edit: ${item.title}` : 'Add New Gallery Item';
   document.getElementById('gallery-edit-modal').classList.add('active');
 }
 

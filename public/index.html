@@ -15,9 +15,10 @@
       margin-top: 3rem;
     }
     @media(max-width: 768px) {
-      .intro-grid {
-        grid-template-columns: 1fr;
-      }
+      .intro-grid { grid-template-columns: 1fr; }
+      .res-stats { flex-direction: column; gap: 2rem; }
+      .res-actions { flex-direction: column; align-items: center; }
+      .res-headline h2 { font-size: 2.5rem; }
     }
     .intro-media-card {
       position: relative;
@@ -59,16 +60,30 @@
       margin-top: 2rem;
     }
     @media(max-width: 768px) {
-      .hours-grid {
-        grid-template-columns: 1fr;
-        gap: 2rem;
-      }
+      .hours-grid { grid-template-columns: 1fr; gap: 2rem; }
     }
     .hours-card {
       background: hsl(var(--card-bg));
       border: 1px solid hsla(var(--border-color), 0.5);
       padding: 2.5rem;
       border-radius: 4px;
+      transition: transform 0.4s var(--transition-bezier), box-shadow 0.4s, border-color 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+    .hours-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, hsl(var(--primary-color)), transparent);
+      transform: scaleX(0);
+      transition: transform 0.5s var(--transition-bezier);
+    }
+    .hours-card:hover::before { transform: scaleX(1); }
+    .hours-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.08), 0 0 0 1px hsla(var(--primary-color), 0.2);
     }
     .hours-card h3 {
       font-size: 1.5rem;
@@ -98,9 +113,7 @@
       margin-top: 2rem;
     }
     @media(max-width: 768px) {
-      .contact-grid {
-        grid-template-columns: 1fr;
-      }
+      .contact-grid { grid-template-columns: 1fr; }
     }
     .contact-card {
       background: hsl(var(--card-bg));
@@ -110,6 +123,11 @@
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
+      transition: transform 0.4s var(--transition-bezier), box-shadow 0.4s;
+    }
+    .contact-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.07), 0 0 0 1px hsla(var(--primary-color), 0.2);
     }
     .contact-card h3 {
       font-size: 1.5rem;
@@ -133,12 +151,15 @@
       color: hsl(var(--text-color));
       text-decoration: none;
       font-family: 'Bodoni Moda', serif;
+      transition: color 0.3s, text-shadow 0.3s;
     }
+    .contact-detail-item a:hover strong,
     .contact-detail-item a:hover {
       color: hsl(var(--primary-color));
+      text-shadow: 0 0 20px hsla(var(--primary-color), 0.3);
     }
 
-    /* Custom styles for Services media container to support video tags */
+    /* Custom styles for Services media container */
     .service-media-container {
       width: 100%;
       height: 100%;
@@ -166,8 +187,186 @@
       opacity: 0.8;
       transition: opacity 0.3s;
     }
-    .product-card__images:hover .video-play-indicator {
-      opacity: 1;
+    .product-card__images:hover .video-play-indicator { opacity: 1; }
+
+    /* === MEDIA PLACEHOLDER === */
+    .media-placeholder {
+      width: 100%;
+      height: 100%;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, hsl(var(--card-bg)), hsla(var(--primary-color), 0.04));
+      border: 2px dashed hsla(var(--border-color), 0.5);
+      color: hsla(var(--text-color), 0.35);
+      border-radius: 4px;
+    }
+    .media-placeholder svg { opacity: 0.4; }
+    .media-placeholder p { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
+    .media-placeholder small { font-size: 0.7rem; opacity: 0.6; }
+
+    /* Hero placeholder when no image uploaded */
+    .hero__img .media-placeholder {
+      aspect-ratio: 4/5;
+      border-radius: 4px;
+      min-height: 350px;
+    }
+
+    /* === RESERVATION CTA SECTION === */
+    .reservation-cta {
+      position: relative;
+      background: hsl(var(--text-color));
+      color: hsl(var(--bg-color));
+      overflow: hidden;
+      padding: 9rem 0;
+      border-bottom: none;
+    }
+    .res-dots {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, hsla(43, 62%, 53%, 0.12) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+    .res-line {
+      position: absolute;
+      height: 1px;
+      width: 180px;
+      background: linear-gradient(90deg, transparent, hsl(var(--primary-color)), transparent);
+      animation: resScan 7s linear infinite;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .res-line--1 { top: 18%; animation-delay: 0s; }
+    .res-line--2 { top: 72%; animation-delay: -3.5s; }
+    @keyframes resScan {
+      0% { left: -200px; }
+      100% { left: calc(100% + 200px); }
+    }
+    .res-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3.5rem;
+      position: relative;
+      z-index: 2;
+    }
+    .res-stats {
+      display: flex;
+      gap: 5rem;
+      justify-content: center;
+    }
+    .res-stat-item { text-align: center; }
+    .res-stat-num {
+      font-family: 'Bodoni Moda', serif;
+      font-size: clamp(2.8rem, 5vw, 4.5rem);
+      font-weight: 700;
+      color: hsl(var(--primary-color));
+      line-height: 1;
+      display: inline-block;
+    }
+    .res-stat-suffix {
+      font-family: 'Bodoni Moda', serif;
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      color: hsl(var(--primary-color));
+    }
+    .res-stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: hsla(var(--bg-color), 0.5);
+      margin-top: 0.5rem;
+    }
+    .res-divider {
+      width: 60px;
+      height: 1px;
+      background: hsla(var(--primary-color), 0.4);
+      margin: 0 auto;
+    }
+    .res-headline h2 {
+      font-family: 'Bodoni Moda', serif;
+      font-size: clamp(2.8rem, 5.5vw, 5.5rem);
+      font-weight: 400;
+      line-height: 1.1;
+      color: hsl(var(--bg-color));
+      margin: 1.2rem 0;
+      letter-spacing: -0.01em;
+    }
+    .res-headline h2 em {
+      color: hsl(var(--primary-color));
+      font-style: italic;
+    }
+    .res-headline p {
+      color: hsla(var(--bg-color), 0.6);
+      max-width: 500px;
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+    .res-actions {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .res-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 1.15rem 2.6rem;
+      border-radius: 60px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: transform 0.35s var(--transition-bezier), box-shadow 0.35s;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .res-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .res-btn:hover::after { opacity: 1; }
+    .res-btn:hover { transform: translateY(-5px) scale(1.03); }
+    .res-btn--whatsapp {
+      background: #25D366;
+      color: white;
+      animation: pulseGreen 3s ease-in-out infinite;
+    }
+    .res-btn--phone {
+      background: hsl(var(--primary-color));
+      color: hsl(0, 0%, 10%);
+      animation: pulseGold 3s ease-in-out infinite;
+      animation-delay: 1.5s;
+    }
+    @keyframes pulseGreen {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37,211,102,0.45); }
+      50% { box-shadow: 0 0 0 18px rgba(37,211,102,0); }
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 hsla(43,62%,53%,0.5); }
+      50% { box-shadow: 0 0 0 18px hsla(43,62%,53%,0); }
+    }
+    .res-btn svg { flex-shrink: 0; }
+
+    /* Stagger animation for service cards */
+    .products-grid .product-card {
+      opacity: 0;
+      transform: translateY(30px);
+      animation: cardReveal 0.6s var(--transition-bezier) forwards;
+    }
+    @keyframes cardReveal {
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
@@ -185,6 +384,7 @@
         <a href="#services" class="nav__link">Services</a>
         <a href="#hours" class="nav__link">Hours</a>
         <a href="#contact" class="nav__link">Contact</a>
+        <a href="#reservation" class="nav__link" style="color: hsl(var(--primary-color)); font-weight: 600;">Book</a>
         <a href="dashboard.html" class="nav__link">Dashboard</a>
       </nav>
 
@@ -220,8 +420,8 @@
         </div>
 
         <div class="hero__img reveal">
-          <div class="frame">
-            <img id="cms-hero-image" src="https://images.unsplash.com/photo-1608248597481-496100c8c836?q=80&w=800&auto=format&fit=crop" alt="Luxury styling oils and masques inside the atelier">
+          <div class="frame" id="hero-frame">
+            <!-- Populated by main.js from CMS; shows placeholder when no image uploaded -->
           </div>
           <figcaption>
             <span>№ 01</span>
@@ -374,12 +574,61 @@
       </div>
     </section>
 
+    <!-- RESERVATION CTA -->
+    <section class="section reservation-cta" id="reservation">
+      <div class="res-dots"></div>
+      <div class="res-line res-line--1"></div>
+      <div class="res-line res-line--2"></div>
+      <div class="container">
+        <div class="res-inner">
+
+          <!-- Stats -->
+          <div class="res-stats">
+            <div class="res-stat-item">
+              <div><span class="res-stat-num" data-target="30">0</span><span class="res-stat-suffix">+</span></div>
+              <p class="res-stat-label">Years of Excellence</p>
+            </div>
+            <div class="res-stat-item">
+              <div><span class="res-stat-num" data-target="11">0</span><span class="res-stat-suffix"></span></div>
+              <p class="res-stat-label">Signature Services</p>
+            </div>
+            <div class="res-stat-item">
+              <div><span class="res-stat-num" data-target="100">0</span><span class="res-stat-suffix">%</span></div>
+              <p class="res-stat-label">Dedicated to You</p>
+            </div>
+          </div>
+
+          <div class="res-divider"></div>
+
+          <!-- Headline -->
+          <div class="res-headline">
+            <span class="rule-label" style="color: hsl(var(--primary-color)); border-color: hsla(43,62%,53%,0.3);"><i></i>VI &middot; Book an Appointment</span>
+            <h2>Reserve your<br><em>moment</em> at<br>Atelier Gaby.</h2>
+            <p>Call or WhatsApp to book your personal appointment. Experience the art of precision styling in the heart of Beirut.</p>
+          </div>
+
+          <!-- CTAs -->
+          <div class="res-actions">
+            <a href="#" id="cms-reservation-whatsapp" target="_blank" class="res-btn res-btn--whatsapp">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.555 4.124 1.528 5.855L.057 23.882a.5.5 0 00.612.612l6.027-1.471A11.945 11.945 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.806 9.806 0 01-5.011-1.372l-.36-.213-3.724.909.934-3.639-.234-.374A9.818 9.818 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+              WhatsApp Us
+            </a>
+            <a href="#" id="cms-reservation-phone" class="res-btn res-btn--phone">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8a19.79 19.79 0 01-3.07-8.67A2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92v2z"/></svg>
+              Call the Salon
+            </a>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
     <!-- GENERAL VISUALS GALLERY -->
     <section class="section" id="gallery">
       <div class="container">
         <div class="section__head section__head--split">
           <div>
-            <span class="rule-label"><i></i>VI &middot; Visuals</span>
+            <span class="rule-label"><i></i>VII &middot; Visuals</span>
             <h2 class="section__title">From the Chair</h2>
           </div>
           <p class="section__desc">
