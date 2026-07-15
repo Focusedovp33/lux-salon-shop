@@ -483,34 +483,41 @@
   <main id="top">
     <!-- HERO -->
     <section class="hero">
+
+      <!-- Full-bleed background image/video — populated by main.js from CMS, never hardcoded -->
+      <div class="hero__bg" id="hero-bg"></div>
+      <!-- Gradient overlay for text legibility -->
+      <div class="hero__overlay"></div>
+
       <div class="container hero__inner">
         <div class="hero__copy">
-          <span class="rule-label"><i></i>I &middot; Selection</span>
+          <span class="rule-label" style="color: rgba(255,255,255,0.55);"><i style="background:rgba(255,255,255,0.4);"></i>I &middot; Atelier &middot; Sin El Fil &middot; Beirut</span>
           <h1 class="hero__headline reveal" id="cms-hero-title">
-            Atelier care,<br>
+            Hair,<br>
             <em>quietly</em><br>
             refined.
           </h1>
           <p class="hero__text reveal" id="cms-hero-desc">
-            A premium collection of botanical styling oils, architectural pins, and organic formulas designed by Gaby Abou Khalil. Crafted to bring salon-grade discipline and natural glass shine to your daily ritual.
+            Where Experience Meets Passion. Professional styling and haircare services designed by Gaby Abou Khalil — tailored to bring salon-grade discipline and natural glass shine to your hair.
           </p>
           <div class="hero__buttons reveal">
             <a href="#services" class="btn btn--solid">Explore Services</a>
-            <a href="#about" class="btn btn--line">The Story</a>
+            <a href="#about" class="btn btn--line" style="border-color:rgba(255,255,255,0.35);color:white;">The Story</a>
           </div>
         </div>
 
         <div class="hero__img reveal">
           <div class="frame" id="hero-frame">
-            <!-- Populated by main.js from CMS; shows placeholder when no image uploaded -->
+            <!-- Secondary hero card image — also CMS controlled via hero_image_url -->
           </div>
-          <figcaption>
-            <span>№ 01</span>
-            <span>Atelier Collection &middot; Beirut</span>
+          <figcaption style="color:rgba(255,255,255,0.5);">
+            <span>GABY</span>
+            <span>ABOU KHALIL</span>
           </figcaption>
         </div>
       </div>
     </section>
+
 
     <!-- INTRO / PHILOSOPHY -->
     <section class="section" id="about">

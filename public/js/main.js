@@ -370,28 +370,49 @@ async function loadCmsContent() {
     setText('cms-hero-title', 'hero_title');
     setText('cms-hero-desc', 'hero_desc');
 
-    // Hero image / placeholder
+    // ── Hero background (full-bleed behind entire section) ──
+    const heroBg = document.getElementById('hero-bg');
+    if (heroBg) {
+      if (content['hero_image_url']) {
+        const url = content['hero_image_url'];
+        if (isVideoUrl(url)) {
+          heroBg.innerHTML = `<video src="${url}" autoplay loop muted playsinline
+            style="width:100%;height:100%;object-fit:cover;object-position:center top;"></video>`;
+        } else {
+          heroBg.innerHTML = `<img src="${url}" alt="Atelier Gaby"
+            style="width:100%;height:100%;object-fit:cover;object-position:center top;">`;
+        }
+      } else {
+        // No image: premium dark editorial gradient as fallback
+        heroBg.style.background = `
+          radial-gradient(ellipse at 60% 40%, hsla(43,40%,18%,0.6) 0%, transparent 65%),
+          linear-gradient(145deg, hsl(24,10%,8%) 0%, hsl(24,10%,14%) 100%)`;
+      }
+    }
+
+    // ── Hero card frame (floating image on the right) ──
     const heroFrame = document.getElementById('hero-frame');
     if (heroFrame) {
       if (content['hero_image_url']) {
-        if (isVideoUrl(content['hero_image_url'])) {
-          heroFrame.innerHTML = `<video src="${content['hero_image_url']}" autoplay loop muted playsinline
-            id="cms-hero-image" style="width:100%;height:100%;object-fit:cover;"></video>`;
+        const url = content['hero_image_url'];
+        if (isVideoUrl(url)) {
+          heroFrame.innerHTML = `<video src="${url}" autoplay loop muted playsinline
+            style="width:100%;height:100%;object-fit:cover;"></video>`;
         } else {
-          heroFrame.innerHTML = `<img id="cms-hero-image" src="${content['hero_image_url']}"
-            alt="Atelier Gaby" style="width:100%;height:100%;object-fit:cover;">`;
+          heroFrame.innerHTML = `<img src="${url}" alt="Atelier Gaby"
+            style="width:100%;height:100%;object-fit:cover;">`;
         }
       } else {
-        // Styled placeholder
         heroFrame.innerHTML = `
-          <div class="media-placeholder" style="min-height:380px;">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <div class="media-placeholder" style="min-height:340px;background:rgba(255,255,255,0.05);
+            border:1px dashed rgba(212,175,55,0.3);">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(212,175,55,0.6)" stroke-width="1.3">
               <path stroke-linecap="round" stroke-linejoin="round"
                 d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0
                    012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
-            <p>Hero image</p>
-            <small>Upload from dashboard → Site Content</small>
+            <p style="color:rgba(255,255,255,0.5);">Hero image</p>
+            <small style="color:rgba(255,255,255,0.3);">Upload from Dashboard → Storefront Copy</small>
           </div>`;
       }
     }
