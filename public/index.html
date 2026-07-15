@@ -53,10 +53,11 @@
       z-index: 5;
     }
 
+    /* ═══ PREMIUM HOURS CARDS ═══ */
     .hours-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 3rem;
+      gap: 2.5rem;
       margin-top: 2rem;
     }
     @media(max-width: 768px) {
@@ -64,46 +65,126 @@
     }
     .hours-card {
       background: hsl(var(--card-bg));
-      border: 1px solid hsla(var(--border-color), 0.5);
-      padding: 2.5rem;
-      border-radius: 4px;
-      transition: transform 0.4s var(--transition-bezier), box-shadow 0.4s, border-color 0.4s;
-      position: relative;
+      border: 1px solid hsla(var(--border-color), 0.3);
+      border-radius: 16px;
       overflow: hidden;
+      position: relative;
+      transition: transform 0.5s var(--transition-bezier), box-shadow 0.5s;
     }
+    /* Animated gold top border — expands from center on hover */
     .hours-card::before {
       content: '';
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 3px;
-      background: linear-gradient(90deg, transparent, hsl(var(--primary-color)), transparent);
-      transform: scaleX(0);
-      transition: transform 0.5s var(--transition-bezier);
+      background: linear-gradient(90deg, transparent, hsl(var(--primary-color)) 40%, hsl(var(--primary-color)) 60%, transparent);
+      transform: scaleX(0.25);
+      transform-origin: center;
+      transition: transform 0.6s var(--transition-bezier);
+      z-index: 2;
     }
     .hours-card:hover::before { transform: scaleX(1); }
     .hours-card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.08), 0 0 0 1px hsla(var(--primary-color), 0.2);
+      transform: translateY(-12px);
+      box-shadow:
+        0 30px 70px rgba(0,0,0,0.12),
+        0 0 0 1px hsla(var(--primary-color), 0.2),
+        0 0 60px hsla(var(--primary-color), 0.04);
+    }
+    /* Gradient header zone */
+    .hours-card__header {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 2rem 2.4rem;
+      background: linear-gradient(135deg, hsla(var(--primary-color), 0.08) 0%, transparent 70%);
+      border-bottom: 1px solid hsla(var(--border-color), 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    /* Large decorative faded season word in background */
+    .hours-card__header::after {
+      content: attr(data-bg);
+      position: absolute;
+      right: 1rem;
+      bottom: -1rem;
+      font-family: 'Bodoni Moda', serif;
+      font-size: 6rem;
+      font-weight: 700;
+      color: hsla(var(--primary-color), 0.07);
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.03em;
+    }
+    /* Gold circle season icon */
+    .hours-card__icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: hsl(var(--primary-color));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      flex-shrink: 0;
+      box-shadow: 0 6px 22px hsla(var(--primary-color), 0.45);
+      transition: transform 0.5s var(--transition-bezier), box-shadow 0.5s;
+    }
+    .hours-card:hover .hours-card__icon {
+      transform: rotate(18deg) scale(1.1);
+      box-shadow: 0 10px 32px hsla(var(--primary-color), 0.55);
+    }
+    .hours-card__eyebrow {
+      display: block;
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: hsla(var(--text-color), 0.38);
+      margin-bottom: 0.25rem;
     }
     .hours-card h3 {
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       color: hsl(var(--primary-color));
-      margin-bottom: 1.5rem;
-      border-bottom: 1px solid hsla(var(--border-color), 0.5);
-      padding-bottom: 0.5rem;
+      margin: 0;
+      line-height: 1.2;
     }
-    .hours-list {
-      list-style: none;
+    /* Schedule rows */
+    .hours-card__body {
+      padding: 1.6rem 2.4rem 2.2rem;
       display: flex;
       flex-direction: column;
-      gap: 0.8rem;
     }
-    .hours-list li {
-      font-size: 1rem;
+    .hours-row {
       display: flex;
-      justify-content: space-between;
-      border-bottom: 1px dashed hsla(var(--border-color), 0.3);
-      padding-bottom: 0.4rem;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 0.4rem 1rem 0;
+      border-bottom: 1px solid hsla(var(--border-color), 0.15);
+      font-size: 0.95rem;
+      letter-spacing: 0.01em;
+      cursor: default;
+      transition: padding-left 0.35s var(--transition-bezier),
+                  color 0.3s;
+    }
+    .hours-row:last-child { border-bottom: none; }
+    .hours-row:hover {
+      padding-left: 0.7rem;
+      color: hsl(var(--primary-color));
+    }
+    /* Gold dot bullet */
+    .hours-row::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: hsl(var(--primary-color));
+      flex-shrink: 0;
+      transition: transform 0.35s var(--transition-bezier), box-shadow 0.35s;
+    }
+    .hours-row:hover::before {
+      transform: scale(1.7);
+      box-shadow: 0 0 10px hsla(var(--primary-color), 0.5);
     }
 
     .contact-grid {
@@ -449,20 +530,15 @@
           </div>
         </div>
 
-        <!-- BIO INSERTS (Bridal photo & Certificates photo) -->
+        <!-- BIO INSERTS (Bridal photo & Certificates photo) — populated by main.js -->
         <div class="intro-grid reveal">
           <div class="intro-media-card" id="intro-bridal-card">
             <span class="intro-media-badge">Bridal Showcase</span>
-            <div id="intro-bridal-placeholder" style="width: 100%; height: 100%;">
-              <img id="cms-intro-bridal-img" src="" alt="Bridal hair style insert">
-            </div>
+            <div id="intro-bridal-placeholder" style="width:100%;height:100%;"></div>
           </div>
-          
           <div class="intro-media-card" id="intro-certificates-card">
             <span class="intro-media-badge">Expert Certificates</span>
-            <div id="intro-certificates-placeholder" style="width: 100%; height: 100%;">
-              <img id="cms-intro-certificates-img" src="" alt="Certificates insert">
-            </div>
+            <div id="intro-certificates-placeholder" style="width:100%;height:100%;"></div>
           </div>
         </div>
       </div>
@@ -495,23 +571,39 @@
         </div>
 
         <div class="hours-grid reveal">
+
+          <!-- ☀ Summer Card -->
           <div class="hours-card">
-            <h3 class="serif-font" id="cms-hours-summer-title">Summer schedule</h3>
-            <ul class="hours-list">
-              <li id="cms-hours-summer-line1">Mon-sat 8:00am - 7:00pm</li>
-              <li id="cms-hours-summer-line2">Sunday 8:00am - 12:00pm</li>
-              <li id="cms-hours-summer-line3">Wednesday Closed</li>
-            </ul>
+            <div class="hours-card__header" data-bg="SUM">
+              <div class="hours-card__icon">&#9728;</div>
+              <div>
+                <span class="hours-card__eyebrow">Current Season</span>
+                <h3 class="serif-font" id="cms-hours-summer-title">Summer Schedule</h3>
+              </div>
+            </div>
+            <div class="hours-card__body">
+              <div class="hours-row" id="cms-hours-summer-line1">Mon&ndash;Sat &nbsp;&nbsp; 8:00am &ndash; 7:00pm</div>
+              <div class="hours-row" id="cms-hours-summer-line2">Sunday &nbsp;&nbsp; 8:00am &ndash; 12:00pm</div>
+              <div class="hours-row" id="cms-hours-summer-line3">Wednesday &nbsp;&nbsp; Closed</div>
+            </div>
           </div>
 
+          <!-- ❄ Winter Card -->
           <div class="hours-card">
-            <h3 class="serif-font" id="cms-hours-winter-title">Winter Schedule</h3>
-            <ul class="hours-list">
-              <li id="cms-hours-winter-line1">Mon-Sat 8:00am - 7:00pm</li>
-              <li id="cms-hours-winter-line2">Hours may differ due to occasions</li>
-              <li id="cms-hours-winter-line3">Sunday Closed</li>
-            </ul>
+            <div class="hours-card__header" data-bg="WIN">
+              <div class="hours-card__icon">&#10052;</div>
+              <div>
+                <span class="hours-card__eyebrow">Off Season</span>
+                <h3 class="serif-font" id="cms-hours-winter-title">Winter Schedule</h3>
+              </div>
+            </div>
+            <div class="hours-card__body">
+              <div class="hours-row" id="cms-hours-winter-line1">Mon&ndash;Sat &nbsp;&nbsp; 8:00am &ndash; 7:00pm</div>
+              <div class="hours-row" id="cms-hours-winter-line2">Hours may differ due to occasions</div>
+              <div class="hours-row" id="cms-hours-winter-line3">Sunday &nbsp;&nbsp; Closed</div>
+            </div>
           </div>
+
         </div>
       </div>
     </section>

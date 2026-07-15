@@ -97,10 +97,25 @@ function createServicesTable() {
   db.run(q, [], (err) => {
     if (err) console.error('Error creating services table:', err.message);
     else {
+      clearExternalMediaUrls(); // migration: always wipe old hardcoded URLs
       seedSiteContent();
       seedGalleryMedia();
       seedServices();
     }
+  });
+}
+
+function clearExternalMediaUrls() {
+  // Wipe any external/hardcoded URLs that aren't user-uploaded (/uploads/)
+  const clearServices = "UPDATE services SET media_path = '' WHERE media_path != '' AND media_path NOT LIKE '/uploads/%'";
+  const clearGalleryUrl = "UPDATE gallery_media SET url = '', thumb = '' WHERE url != '' AND url NOT LIKE '/uploads/%'";
+  db.run(clearServices, [], (err) => {
+    if (err) console.error('Migration error (services):', err.message);
+    else console.log('Migration: external service image URLs cleared.');
+  });
+  db.run(clearGalleryUrl, [], (err) => {
+    if (err) console.error('Migration error (gallery):', err.message);
+    else console.log('Migration: external gallery image URLs cleared.');
   });
 }
 
