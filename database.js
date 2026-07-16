@@ -98,6 +98,7 @@ function createServicesTable() {
     if (err) console.error('Error creating services table:', err.message);
     else {
       clearExternalMediaUrls(); // migration: always wipe old hardcoded URLs
+      migrateTextContent();     // migration: fix em dashes and ATELIER→SALON
       seedSiteContent();
       seedGalleryMedia();
       seedServices();
@@ -119,12 +120,24 @@ function clearExternalMediaUrls() {
   });
 }
 
+function migrateTextContent() {
+  // Fix em dash in intro_desc2 (existing DB rows)
+  const fixDesc2 = `UPDATE site_content SET content_value = REPLACE(content_value, '\u2014', ', ') WHERE content_key = 'intro_desc2' AND content_value LIKE '%\u2014%'`;
+  // Update ATELIER GABY → SALON GABY in logo_text (existing DB rows)
+  const fixLogo = `UPDATE site_content SET content_value = 'SALON GABY' WHERE content_key = 'logo_text' AND content_value = 'ATELIER GABY'`;
+  // Update hero_title if it still says Atelier
+  const fixHeroTitle = `UPDATE site_content SET content_value = REPLACE(content_value, 'Atelier care', 'Salon care') WHERE content_key = 'hero_title' AND content_value LIKE '%Atelier care%'`;
+  db.run(fixDesc2, [], (err) => { if (err) console.error('Migration fixDesc2:', err.message); else console.log('Migration: em dash removed from intro_desc2.'); });
+  db.run(fixLogo, [], (err) => { if (err) console.error('Migration fixLogo:', err.message); else console.log('Migration: logo_text updated to SALON GABY.'); });
+  db.run(fixHeroTitle, [], (err) => { if (err) console.error('Migration fixHeroTitle:', err.message); else console.log('Migration: hero_title Atelier→Salon.'); });
+}
+
 function seedSiteContent() {
   // IMPORTANT: Use INSERT OR IGNORE — never overwrite existing data.
   // This means admin changes (uploaded images, edited text) persist across restarts.
   const defaultContent = [
-    ['logo_text', 'ATELIER GABY'],
-    ['hero_title', 'Atelier care,\nquietly\nrefined.'],
+    ['logo_text', 'SALON GABY'],
+    ['hero_title', 'Salon care,\nquietly\nrefined.'],
     ['hero_desc', 'Where Experience Meets Passion. Professional styling and haircare services designed by Gaby Abou Khalil, tailored to bring salon-grade discipline and natural glass shine to your hair.'],
     ['hero_btn1', 'Explore Services'],
     ['hero_btn2', 'The Story'],
@@ -132,7 +145,7 @@ function seedSiteContent() {
     ['hero_feature_url', ''],
     ['intro_title', 'Where Experience Meets Passion'],
     ['intro_desc1', 'With over 30 years in the beauty industry, Gaby has built a reputation for delivering exceptional results with care, creativity, and professionalism. Through years of dedication, continuous education, and working with a wide range of clients, they have grown from a passionate stylist to an advanced hairstylist, earning recognition for their expertise and commitment to excellence.'],
-    ['intro_desc2', 'Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience—because great hair starts with someone you can trust.'],
+    ['intro_desc2', 'Every client is welcomed with personalized service, the latest techniques, and the confidence that comes from years of experience, because great hair starts with someone you can trust.'],
     ['intro_bridal_photo', ''],
     ['intro_certificates_photo', ''],
     ['hours_summer_title', 'Summer schedule'],
