@@ -58,7 +58,7 @@ function renderMediaElement(containerId, url, altText = '') {
 function initTheme() {
   const toggleBtn = document.getElementById('theme-toggle');
   const icon = document.getElementById('theme-icon');
-  const savedTheme = localStorage.getItem('theme') || 'light';
+  const savedTheme = localStorage.getItem('theme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
   updateThemeIcon(savedTheme, icon);
 
