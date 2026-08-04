@@ -550,7 +550,8 @@ header.nav:not(.scrolled) .logo span {
 
 .product-card__tagline {
   font-family: 'Cormorant Garamond', serif;
-  font-style: italic;
+  font-weight: 700;
+  font-style: normal;
   font-size: 0.95rem;
   color: hsl(var(--primary-color));
 }

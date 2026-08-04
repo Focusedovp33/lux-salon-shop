@@ -161,7 +161,7 @@ async function loadServices() {
           </div>
         </div>
         <div class="product-card__content">
-          <span class="product-card__tagline">№ ${idxStr} &middot; Hair Design</span>
+          <span class="product-card__tagline">№ ${idxStr}</span>
           <h3 class="product-card__name">${s.name}</h3>
           <p style="font-size:0.85rem;line-height:1.55;margin-top:0.5rem;color:hsla(var(--text-color),0.7);">
             ${s.description}
