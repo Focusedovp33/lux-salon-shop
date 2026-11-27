@@ -16,6 +16,8 @@
   --blur: blur(12px);
   /* Light mode: Gold to Deep Charcoal */
   --title-gradient: linear-gradient(135deg, #c59728 0%, #1e1b18 100%);
+  /* Site font — overridden by JS when admin changes it */
+  --site-font-family: 'Inter', sans-serif;
 }
 
 /* Dark Mode Variables */
@@ -44,15 +46,15 @@ html {
 body {
   background-color: hsl(var(--bg-color));
   color: hsl(var(--text-color));
-  font-family: 'Inter', sans-serif;
+  font-family: var(--site-font-family, 'Inter', sans-serif);
   line-height: 1.6;
   overflow-x: hidden;
-  transition: background-color 0.6s var(--transition-bezier), color 0.6s var(--transition-bezier);
+  transition: background-color 0.6s var(--transition-bezier), color 0.6s var(--transition-bezier), font-family 0.3s;
 }
 
 /* --- TYPOGRAPHY --- */
 h1, h2, h3, .serif-font {
-  font-family: 'Bodoni Moda', serif;
+  font-family: var(--site-font-family, 'Bodoni Moda', serif);
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -63,7 +65,7 @@ p {
 }
 
 em {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--site-font-family, 'Cormorant Garamond', serif);
   font-style: italic;
   font-weight: 400;
 }

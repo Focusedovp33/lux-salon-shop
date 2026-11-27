@@ -497,7 +497,132 @@ async function loadCmsContent() {
     setText('cms-footer-phone', 'footer_phone');
     setText('cms-footer-email', 'footer_email');
 
+    // ── Site Font ──
+    applySiteFont(content['site_font'] || 'default');
+
   } catch (error) {
     console.error('Error loading CMS content:', error);
   }
+}
+
+
+// ─── 10. SITE FONT APPLICATION ─────────────────────────────────────────────
+
+// Font map — mirrors the one in dashboard.js; maps key → {stack, google, label}
+const SITE_FONT_MAP = {
+  'default': { stack: 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif', google: false, label: 'Default' },
+  'playfair': { stack: '"Playfair Display",Georgia,serif', google: true, label: 'Playfair Display' },
+  'merriweather': { stack: '"Merriweather",Georgia,serif', google: true, label: 'Merriweather' },
+  'lora': { stack: '"Lora",Georgia,serif', google: true, label: 'Lora' },
+  'cormorant': { stack: '"Cormorant Garamond",Georgia,serif', google: true, label: 'Cormorant Garamond' },
+  'eb_garamond': { stack: '"EB Garamond",Georgia,serif', google: true, label: 'EB Garamond' },
+  'crimson': { stack: '"Crimson Text",Georgia,serif', google: true, label: 'Crimson Text' },
+  'libre_baskerville': { stack: '"Libre Baskerville",Georgia,serif', google: true, label: 'Libre Baskerville' },
+  'pt_serif': { stack: '"PT Serif",Georgia,serif', google: true, label: 'PT Serif' },
+  'source_serif': { stack: '"Source Serif 4",Georgia,serif', google: true, label: 'Source Serif 4' },
+  'bitter': { stack: '"Bitter",Georgia,serif', google: true, label: 'Bitter' },
+  'gelasio': { stack: '"Gelasio",Georgia,serif', google: true, label: 'Gelasio' },
+  'cardo': { stack: '"Cardo",Georgia,serif', google: true, label: 'Cardo' },
+  'spectral': { stack: '"Spectral",Georgia,serif', google: true, label: 'Spectral' },
+  'vidaloka': { stack: '"Vidaloka",Georgia,serif', google: true, label: 'Vidaloka' },
+  'forum': { stack: '"Forum",Georgia,serif', google: true, label: 'Forum' },
+  'fraunces': { stack: '"Fraunces",Georgia,serif', google: true, label: 'Fraunces' },
+  'young_serif': { stack: '"Young Serif",Georgia,serif', google: true, label: 'Young Serif' },
+  'dm_serif': { stack: '"DM Serif Display",Georgia,serif', google: true, label: 'DM Serif Display' },
+  'bodoni_moda': { stack: '"Bodoni Moda",Georgia,serif', google: true, label: 'Bodoni Moda' },
+  'italiana': { stack: '"Italiana",serif', google: true, label: 'Italiana' },
+  'cinzel': { stack: '"Cinzel",Georgia,serif', google: true, label: 'Cinzel' },
+  'marcellus': { stack: '"Marcellus",Georgia,serif', google: true, label: 'Marcellus' },
+  'tinos': { stack: '"Tinos",Georgia,serif', google: true, label: 'Tinos' },
+  'neuton': { stack: '"Neuton",Georgia,serif', google: true, label: 'Neuton' },
+  'josefin_slab': { stack: '"Josefin Slab",Georgia,serif', google: true, label: 'Josefin Slab' },
+  'enriqueta': { stack: '"Enriqueta",Georgia,serif', google: true, label: 'Enriqueta' },
+  'arvo': { stack: '"Arvo",Georgia,serif', google: true, label: 'Arvo' },
+  'rokkitt': { stack: '"Rokkitt",Georgia,serif', google: true, label: 'Rokkitt' },
+  'quattrocento': { stack: '"Quattrocento",Georgia,serif', google: true, label: 'Quattrocento' },
+  'old_standard': { stack: '"Old Standard TT",Georgia,serif', google: true, label: 'Old Standard TT' },
+  'alice': { stack: '"Alice",Georgia,serif', google: true, label: 'Alice' },
+  'abhaya_libre': { stack: '"Abhaya Libre",Georgia,serif', google: true, label: 'Abhaya Libre' },
+  'inter': { stack: '"Inter",sans-serif', google: true, label: 'Inter' },
+  'roboto': { stack: '"Roboto",sans-serif', google: true, label: 'Roboto' },
+  'open_sans': { stack: '"Open Sans",sans-serif', google: true, label: 'Open Sans' },
+  'lato': { stack: '"Lato",sans-serif', google: true, label: 'Lato' },
+  'montserrat': { stack: '"Montserrat",sans-serif', google: true, label: 'Montserrat' },
+  'poppins': { stack: '"Poppins",sans-serif', google: true, label: 'Poppins' },
+  'nunito': { stack: '"Nunito",sans-serif', google: true, label: 'Nunito' },
+  'raleway': { stack: '"Raleway",sans-serif', google: true, label: 'Raleway' },
+  'oswald': { stack: '"Oswald",sans-serif', google: true, label: 'Oswald' },
+  'ubuntu': { stack: '"Ubuntu",sans-serif', google: true, label: 'Ubuntu' },
+  'work_sans': { stack: '"Work Sans",sans-serif', google: true, label: 'Work Sans' },
+  'dm_sans': { stack: '"DM Sans",sans-serif', google: true, label: 'DM Sans' },
+  'noto_sans': { stack: '"Noto Sans",sans-serif', google: true, label: 'Noto Sans' },
+  'source_sans': { stack: '"Source Sans 3",sans-serif', google: true, label: 'Source Sans 3' },
+  'pt_sans': { stack: '"PT Sans",sans-serif', google: true, label: 'PT Sans' },
+  'fira_sans': { stack: '"Fira Sans",sans-serif', google: true, label: 'Fira Sans' },
+  'rubik': { stack: '"Rubik",sans-serif', google: true, label: 'Rubik' },
+  'cabin': { stack: '"Cabin",sans-serif', google: true, label: 'Cabin' },
+  'josefin_sans': { stack: '"Josefin Sans",sans-serif', google: true, label: 'Josefin Sans' },
+  'karla': { stack: '"Karla",sans-serif', google: true, label: 'Karla' },
+  'questrial': { stack: '"Questrial",sans-serif', google: true, label: 'Questrial' },
+  'barlow': { stack: '"Barlow",sans-serif', google: true, label: 'Barlow' },
+  'exo2': { stack: '"Exo 2",sans-serif', google: true, label: 'Exo 2' },
+  'hind': { stack: '"Hind",sans-serif', google: true, label: 'Hind' },
+  'mulish': { stack: '"Mulish",sans-serif', google: true, label: 'Mulish' },
+  'manrope': { stack: '"Manrope",sans-serif', google: true, label: 'Manrope' },
+  'outfit': { stack: '"Outfit",sans-serif', google: true, label: 'Outfit' },
+  'figtree': { stack: '"Figtree",sans-serif', google: true, label: 'Figtree' },
+  'plus_jakarta': { stack: '"Plus Jakarta Sans",sans-serif', google: true, label: 'Plus Jakarta Sans' },
+  'be_vietnam': { stack: '"Be Vietnam Pro",sans-serif', google: true, label: 'Be Vietnam Pro' },
+  'lexend': { stack: '"Lexend",sans-serif', google: true, label: 'Lexend' },
+  'sora': { stack: '"Sora",sans-serif', google: true, label: 'Sora' },
+  'nunito_sans': { stack: '"Nunito Sans",sans-serif', google: true, label: 'Nunito Sans' },
+  'schibsted': { stack: '"Schibsted Grotesk",sans-serif', google: true, label: 'Schibsted Grotesk' },
+  'onest': { stack: '"Onest",sans-serif', google: true, label: 'Onest' },
+  'geist': { stack: '"Geist",sans-serif', google: true, label: 'Geist' },
+  'libre_franklin': { stack: '"Libre Franklin",sans-serif', google: true, label: 'Libre Franklin' },
+  'mulish': { stack: '"Mulish",sans-serif', google: true, label: 'Mulish' },
+  'abril_fatface': { stack: '"Abril Fatface",cursive', google: true, label: 'Abril Fatface' },
+  'anton': { stack: '"Anton",sans-serif', google: true, label: 'Anton' },
+  'bebas': { stack: '"Bebas Neue",sans-serif', google: true, label: 'Bebas Neue' },
+  'cinzel': { stack: '"Cinzel",serif', google: true, label: 'Cinzel' },
+  'comfortaa': { stack: '"Comfortaa",cursive', google: true, label: 'Comfortaa' },
+  'dancing_script': { stack: '"Dancing Script",cursive', google: true, label: 'Dancing Script' },
+  'fjalla': { stack: '"Fjalla One",sans-serif', google: true, label: 'Fjalla One' },
+  'fredoka': { stack: '"Fredoka",sans-serif', google: true, label: 'Fredoka' },
+  'great_vibes': { stack: '"Great Vibes",cursive', google: true, label: 'Great Vibes' },
+  'lobster': { stack: '"Lobster",cursive', google: true, label: 'Lobster' },
+  'pacifico': { stack: '"Pacifico",cursive', google: true, label: 'Pacifico' },
+  'parisienne': { stack: '"Parisienne",cursive', google: true, label: 'Parisienne' },
+  'philosopher': { stack: '"Philosopher",serif', google: true, label: 'Philosopher' },
+  'poiret_one': { stack: '"Poiret One",cursive', google: true, label: 'Poiret One' },
+  'righteous': { stack: '"Righteous",cursive', google: true, label: 'Righteous' },
+  'satisfy': { stack: '"Satisfy",cursive', google: true, label: 'Satisfy' },
+  'shadows_into': { stack: '"Shadows Into Light",cursive', google: true, label: 'Shadows Into Light' },
+  'fira_code': { stack: '"Fira Code",monospace', google: true, label: 'Fira Code' },
+  'inconsolata': { stack: '"Inconsolata",monospace', google: true, label: 'Inconsolata' },
+  'jetbrains': { stack: '"JetBrains Mono",monospace', google: true, label: 'JetBrains Mono' },
+  'roboto_mono': { stack: '"Roboto Mono",monospace', google: true, label: 'Roboto Mono' },
+  'source_code': { stack: '"Source Code Pro",monospace', google: true, label: 'Source Code Pro' },
+  'space_mono': { stack: '"Space Mono",monospace', google: true, label: 'Space Mono' },
+};
+
+function applySiteFont(fontKey) {
+  const font = SITE_FONT_MAP[fontKey];
+  if (!font) return;
+
+  // Load Google Font if needed
+  if (font.google) {
+    const encoded = font.label.replace(/\s+/g, '+');
+    const linkId = `gfont-${fontKey}`;
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;500;600;700&display=swap`;
+      document.head.appendChild(link);
+    }
+  }
+
+  // Apply to entire site via CSS variable
+  document.documentElement.style.setProperty('--site-font-family', font.stack);
 }

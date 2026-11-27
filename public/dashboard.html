@@ -297,6 +297,7 @@
           <button class="dashboard-tab-btn active" data-target="tab-services">Services & Inserts</button>
           <button class="dashboard-tab-btn" data-target="tab-cms">Storefront Copy</button>
           <button class="dashboard-tab-btn" data-target="tab-gallery">Visuals Gallery</button>
+          <button class="dashboard-tab-btn" data-target="tab-font">Font &amp; Typography</button>
         </div>
 
         <!-- TAB 1: SERVICES CATALOG -->
@@ -583,6 +584,28 @@
           </section>
         </div>
 
+        <!-- TAB 4: FONT & TYPOGRAPHY -->
+        <div class="tab-content-panel" id="tab-font">
+          <section class="dashboard-section">
+            <div class="dashboard-section__head" style="margin-bottom:2rem;">
+              <h3 class="serif-font">Font &amp; Typography</h3>
+              <p style="font-size:0.85rem;color:hsla(var(--text-color),0.6);">Choose the global font for the salon website. Changes apply instantly and persist across sessions.</p>
+            </div>
+            <div id="font-picker-container" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.25rem;">
+              <!-- Font cards injected by JS -->
+            </div>
+            <div style="margin-top:2.5rem;padding:1.5rem;background:hsl(var(--card-bg));border:1px solid hsla(var(--border-color),0.4);border-radius:8px;">
+              <p style="font-size:0.85rem;color:hsla(var(--text-color),0.6);margin-bottom:0.75rem;">Live Preview</p>
+              <div id="font-preview-text" style="font-size:2rem;line-height:1.4;">
+                Salon Gaby — Where Experience Meets Passion.
+              </div>
+              <div id="font-preview-subtext" style="margin-top:0.5rem;font-size:0.95rem;opacity:0.7;">
+                Professional styling and haircare services designed by Gaby Abou Khalil.
+              </div>
+            </div>
+          </section>
+        </div>
+
       </div>
     </main>
   </div>
@@ -623,7 +646,7 @@
         <div class="form-group">
           <label for="edit-service-media-path">Insert Media File (Image/Video)</label>
           <div style="display: flex; gap: 1rem; align-items: center;">
-            <input type="text" id="edit-service-media-path" required style="flex: 1;">
+            <input type="text" id="edit-service-media-path" style="flex: 1;" placeholder="No media uploaded yet">
             <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
               Browse...
               <input type="file" class="file-uploader-input" data-target="edit-service-media-path" style="display: none;" accept="image/*,video/*">
@@ -661,7 +684,7 @@
 
         <div class="form-group">
           <label for="edit-gal-tag">Section Tag (e.g. Editorial, Bridal)</label>
-          <input type="text" id="edit-gal-tag" required>
+          <input type="text" id="edit-gal-tag" placeholder="e.g. Editorial, Bridal (optional)">
         </div>
 
         <div class="form-group">
@@ -686,7 +709,7 @@
         <div class="form-group">
           <label for="edit-gal-thumb">Thumbnail Cover Image URL</label>
           <div style="display: flex; gap: 1rem; align-items: center;">
-            <input type="text" id="edit-gal-thumb" required style="flex: 1;">
+            <input type="text" id="edit-gal-thumb" style="flex: 1;" placeholder="Leave blank to use same as media URL">
             <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
               Browse...
               <input type="file" class="file-uploader-input" data-target="edit-gal-thumb" style="display: none;" accept="image/*">

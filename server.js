@@ -7,6 +7,13 @@ const multer = require('multer');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Ensure uploads directory exists on startup
+const UPLOAD_DIR = path.join(__dirname, 'public', 'uploads');
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  console.log('Created uploads directory.');
+}
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
@@ -15,14 +22,18 @@ app.use(express.static(path.join(__dirname, 'public'), {
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
     }
+    // Uploaded media: allow caching but always revalidate
+    if (filePath.includes('/uploads/')) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
   }
 }));
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    const uploadPath = path.join(__dirname, 'public', 'uploads');
-    if (!fs.existsSync(uploadPath)) fs.mkdirSync(uploadPath, { recursive: true });
-    cb(null, uploadPath);
+    // Always recreate uploads dir in case it was deleted
+    if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    cb(null, UPLOAD_DIR);
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -30,7 +41,16 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ storage, limits: { fileSize: 500 * 1024 * 1024 } });
+// 100MB upload limit — large enough for any photo or short video
+const upload = multer({
+  storage,
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = /\.(jpg|jpeg|png|gif|webp|avif|bmp|tiff|svg|mp4|webm|ogg|mov|avi|mkv)$/i;
+    if (allowed.test(path.extname(file.originalname))) cb(null, true);
+    else cb(new Error('Unsupported file type'));
+  }
+});
 
 const checkAuth = (req, res, next) => {
   if (req.headers['x-access-key'] === 'gaby123') next();
@@ -44,47 +64,54 @@ const dbGet = (q, p = []) => new Promise((res, rej) => db.get(q, p, (e, r) => e 
 const sharp = require('sharp');
 
 // File upload — images auto-processed for maximum sharpness & quality
-app.post('/api/admin/upload', checkAuth, upload.single('file'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
+app.post('/api/admin/upload', checkAuth, (req, res) => {
+  upload.single('file')(req, res, async (uploadErr) => {
+    if (uploadErr) {
+      console.error('Multer upload error:', uploadErr.message);
+      return res.status(400).json({ error: uploadErr.message || 'Upload failed.' });
+    }
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
 
-  const isVideo = /\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(req.file.originalname);
+    const isVideo = /\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(req.file.originalname);
 
-  if (isVideo) {
-    // Videos: pass through unchanged
-    return res.json({ success: true, url: `/uploads/${req.file.filename}` });
-  }
+    if (isVideo) {
+      // Videos: pass through unchanged
+      return res.json({ success: true, url: `/uploads/${req.file.filename}` });
+    }
 
-  // Images: auto-process with Sharp for maximum quality
-  const uploadPath = path.join(__dirname, 'public', 'uploads');
-  const inputPath = req.file.path;
-  const baseName = path.basename(req.file.filename, path.extname(req.file.filename));
-  const outputFilename = `${baseName}.jpg`;
-  const outputPath = path.join(uploadPath, outputFilename);
+    // Images: auto-process with Sharp for maximum quality
+    const inputPath = req.file.path;
+    const baseName = path.basename(req.file.filename, path.extname(req.file.filename));
+    const outputFilename = `${baseName}.jpg`;
+    const outputPath = path.join(UPLOAD_DIR, outputFilename);
 
-  try {
-    const metadata = await sharp(inputPath).metadata();
-    const width = metadata.width || 1920;
+    try {
+      const metadata = await sharp(inputPath).metadata();
+      const width = metadata.width || 1920;
 
-    await sharp(inputPath)
-      .resize({
-        width: Math.min(Math.max(width, 1000), 1920), // Auto-upscale low-res images to min 1000px wide, cap at 1920px
-        withoutEnlargement: false,      // Allow upscaling smaller images
-        fit: 'inside',
-        kernel: sharp.kernel.lanczos3  // Lanczos3 = highest quality resampling
-      })
-      .sharpen({ sigma: 0.8, m1: 1.0, m2: 2.0 }) // Subtle sharpening pass
-      .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true }) // Max chroma detail
-      .toFile(outputPath);
+      await sharp(inputPath)
+        .rotate() // auto-orient from EXIF
+        .resize({
+          width: Math.min(Math.max(width, 1000), 1920),
+          withoutEnlargement: false,
+          fit: 'inside',
+          kernel: sharp.kernel.lanczos3
+        })
+        .sharpen({ sigma: 0.8, m1: 1.0, m2: 2.0 })
+        .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true })
+        .toFile(outputPath);
 
-    // Remove the original unprocessed file
-    fs.unlink(inputPath, () => {});
+      // Remove the original unprocessed file (best-effort)
+      fs.unlink(inputPath, () => {});
 
-    res.json({ success: true, url: `/uploads/${outputFilename}` });
-  } catch (err) {
-    console.error('Sharp processing error:', err.message);
-    // Fall back to original file if Sharp fails
-    res.json({ success: true, url: `/uploads/${req.file.filename}` });
-  }
+      console.log(`Uploaded & processed: /uploads/${outputFilename}`);
+      res.json({ success: true, url: `/uploads/${outputFilename}` });
+    } catch (err) {
+      console.error('Sharp processing error:', err.message);
+      // Fall back to original file if Sharp fails — still a valid upload
+      res.json({ success: true, url: `/uploads/${req.file.filename}` });
+    }
+  });
 });
 
 

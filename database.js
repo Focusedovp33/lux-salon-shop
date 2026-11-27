@@ -59,6 +59,13 @@ if (isTiDB) {
     } else {
       console.log('Connected to local SQLite database.');
       db.serialize(() => {
+        // Enable WAL mode for better concurrent write reliability
+        db.run('PRAGMA journal_mode=WAL', [], (e) => {
+          if (e) console.error('WAL pragma error:', e.message);
+          else console.log('SQLite WAL mode enabled.');
+        });
+        db.run('PRAGMA synchronous=NORMAL', [], () => {});
+        db.run('PRAGMA cache_size=-64000', [], () => {}); // 64MB cache
         initializeSchema();
       });
     }
@@ -66,10 +73,31 @@ if (isTiDB) {
 }
 
 function initializeSchema() {
-  db.run('DROP TABLE IF EXISTS order_items', [], () => {});
-  db.run('DROP TABLE IF EXISTS orders', [], () => {});
-  db.run('DROP TABLE IF EXISTS products', [], () => {});
-  createSiteContentTable();
+  // Drop legacy e-commerce tables (unused) then build salon tables
+  if (isTiDB) {
+    // TiDB: run drops sequentially then chain table creation
+    db.run('DROP TABLE IF EXISTS order_items', [], () => {
+      db.run('DROP TABLE IF EXISTS orders', [], () => {
+        db.run('DROP TABLE IF EXISTS products', [], () => {
+          createSiteContentTable();
+        });
+      });
+    });
+  } else {
+    // SQLite: run inside serialize() so operations are ordered
+    db.serialize(() => {
+      db.run('DROP TABLE IF EXISTS order_items', [], (err) => {
+        if (err) console.error('Drop order_items:', err.message);
+      });
+      db.run('DROP TABLE IF EXISTS orders', [], (err) => {
+        if (err) console.error('Drop orders:', err.message);
+      });
+      db.run('DROP TABLE IF EXISTS products', [], (err) => {
+        if (err) console.error('Drop products:', err.message);
+      });
+      createSiteContentTable();
+    });
+  }
 }
 
 function createSiteContentTable() {
@@ -171,7 +199,8 @@ function seedSiteContent() {
     ['footer_desc', 'Curated cosmetic formulations and tools designed by Gaby Abou Khalil, Beirut partner salon.'],
     ['footer_address', 'Sayde Church Street, Sin El Fil'],
     ['footer_phone', 'WhatsApp: +961 70 225 515'],
-    ['footer_email', 'Email: gabyabouk73@gmail.com']
+    ['footer_email', 'Email: gabyabouk73@gmail.com'],
+    ['site_font', 'default']
   ];
 
   // SQLite uses "INSERT OR IGNORE", MySQL/TiDB uses "INSERT IGNORE"
