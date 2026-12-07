@@ -81,9 +81,7 @@
       transform: translateY(-2px);
       box-shadow: 0 6px 25px rgba(212, 175, 55, 0.55);
     }
-    .unlock-btn:active {
-      transform: translateY(0);
-    }
+    .unlock-btn:active { transform: translateY(0); }
     .progress-bar {
       width: 100%;
       height: 2px;
@@ -111,8 +109,9 @@
     .dashboard-tabs {
       display: flex;
       gap: 1.5rem;
+      flex-wrap: wrap;
       border-bottom: 1px solid hsla(var(--border-color), 0.5);
-      margin-bottom: 3rem;
+      margin-bottom: 2.5rem;
     }
     .dashboard-tab-btn {
       background: none;
@@ -127,12 +126,8 @@
       position: relative;
       transition: color 0.3s;
     }
-    .dashboard-tab-btn:hover {
-      color: hsl(var(--text-color));
-    }
-    .dashboard-tab-btn.active {
-      color: hsl(var(--primary-color));
-    }
+    .dashboard-tab-btn:hover { color: hsl(var(--text-color)); }
+    .dashboard-tab-btn.active { color: hsl(var(--primary-color)); }
     .dashboard-tab-btn.active::after {
       content: '';
       position: absolute;
@@ -142,12 +137,8 @@
       height: 2px;
       background-color: hsl(var(--primary-color));
     }
-    .tab-content-panel {
-      display: none;
-    }
-    .tab-content-panel.active {
-      display: block;
-    }
+    .tab-content-panel { display: none; }
+    .tab-content-panel.active { display: block; }
 
     /* CMS settings form grid */
     .cms-form-grid {
@@ -155,27 +146,27 @@
       grid-template-columns: 1fr 1fr;
       gap: 2rem;
     }
-    @media(max-width:768px) {
+    @media(max-width:900px) {
       .cms-form-grid { grid-template-columns: 1fr; }
     }
     .cms-form-card {
       background-color: hsl(var(--card-bg));
       border: 1px solid hsla(var(--border-color), 0.5);
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 2rem;
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.25rem;
     }
     .cms-form-card h4 {
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       border-bottom: 1px solid hsla(var(--border-color), 0.3);
-      padding-bottom: 0.5rem;
-      margin-bottom: 0.5rem;
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.25rem;
       color: hsl(var(--primary-color));
     }
     .cms-textarea {
-      min-height: 100px;
+      min-height: 90px;
       resize: vertical;
       font-family: inherit;
       padding: 0.8rem;
@@ -187,18 +178,68 @@
       font-size: 0.9rem;
       transition: border-color 0.3s;
     }
-    .cms-textarea:focus {
-      border-color: hsl(var(--primary-color));
+    .cms-textarea:focus { border-color: hsl(var(--primary-color)); }
+
+    .cms-sticky-bar {
+      position: sticky;
+      top: 72px;
+      z-index: 40;
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1rem 1.5rem;
+      background: rgba(18, 16, 14, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid hsla(var(--primary-color), 0.35);
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
 
-    /* Service Modal Form Overlay */
+    .media-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .media-preview-box {
+      margin-top: 0.45rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .media-preview-box img,
+    .media-preview-box video {
+      width: 72px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid hsla(var(--primary-color), 0.35);
+      background: #000;
+    }
+    .media-preview-box span {
+      font-size: 0.75rem;
+      color: hsla(var(--text-color), 0.55);
+    }
+
+    .field-hint {
+      font-size: 0.72rem;
+      color: hsla(var(--text-color), 0.5);
+      margin-top: 0.25rem;
+      display: block;
+    }
+
+    /* Modals */
     .product-modal {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0,0,0,0.5);
+      background: rgba(0,0,0,0.65);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       z-index: 2000;
@@ -207,7 +248,7 @@
       justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.4s var(--transition-bezier);
+      transition: opacity 0.35s var(--transition-bezier);
     }
     .product-modal.active {
       opacity: 1;
@@ -215,30 +256,155 @@
     }
     .product-modal-box {
       background-color: hsl(var(--bg-color));
-      border: 1px solid hsla(var(--border-color), 0.5);
-      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-      width: 90%;
-      max-width: 650px;
+      border: 1px solid hsla(var(--border-color), 0.6);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+      width: 92%;
+      max-width: 720px;
       border-radius: 8px;
       overflow-y: auto;
-      max-height: 90vh;
-      transform: scale(0.9);
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-height: 92vh;
+      transform: scale(0.94);
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
-    .product-modal.active .product-modal-box {
-      transform: scale(1);
-    }
+    .product-modal.active .product-modal-box { transform: scale(1); }
     .product-modal-form {
       padding: 2rem;
       display: grid;
       grid-template-columns: 1fr;
       gap: 1.25rem;
     }
+    .modal-section-box {
+      padding: 1.15rem;
+      border: 1px solid hsla(var(--border-color), 0.45);
+      border-radius: 6px;
+      background: hsla(var(--card-bg), 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+    .modal-section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: hsl(var(--primary-color));
+    }
+    .modal-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media(max-width: 600px) {
+      .modal-two-col { grid-template-columns: 1fr; }
+    }
     .product-modal-footer {
       display: flex;
       justify-content: flex-end;
       gap: 1rem;
-      margin-top: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Choice chips & swatches */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+    .choice-chip {
+      padding: 0.8rem 0.9rem;
+      border: 1px solid hsla(var(--border-color), 0.5);
+      border-radius: 6px;
+      background: hsla(var(--bg-color), 0.4);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      color: hsl(var(--text-color));
+    }
+    .choice-chip:hover { border-color: hsl(var(--primary-color)); }
+    .choice-chip.active {
+      border-color: hsl(var(--primary-color));
+      background: hsla(var(--primary-color), 0.14);
+      box-shadow: 0 0 0 1px hsl(var(--primary-color));
+    }
+    .choice-chip strong { display: block; font-size: 0.85rem; }
+    .choice-chip small { font-size: 0.72rem; opacity: 0.65; }
+
+    .color-swatch-row {
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .color-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .color-swatch:hover { transform: scale(1.12); }
+    .color-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px hsl(var(--primary-color));
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      border: 1px solid hsla(var(--border-color), 0.35);
+      border-radius: 6px;
+      background: hsla(var(--bg-color), 0.35);
+    }
+    .toggle-row label {
+      margin: 0;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      -webkit-appearance: checkbox !important;
+      appearance: checkbox !important;
+      width: 18px !important;
+      height: 18px !important;
+      padding: 0 !important;
+      cursor: pointer;
+      accent-color: #d4af37;
+    }
+
+    .media-lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.9rem;
+      padding: 1.5rem;
+    }
+    .media-lib-item {
+      border: 1px solid hsla(var(--border-color), 0.45);
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #141210;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .media-lib-item:hover {
+      transform: translateY(-2px);
+      border-color: hsl(var(--primary-color));
+    }
+    .media-lib-item img, .media-lib-item video {
+      width: 100%;
+      height: 95px;
+      object-fit: cover;
+      display: block;
+    }
+    .media-lib-item small {
+      display: block;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: hsla(var(--text-color), 0.7);
     }
   </style>
 </head>
@@ -260,7 +426,7 @@
     </div>
   </div>
 
-  <!-- THE ACTIVE DASHBOARD CONTENT (HIDDEN BY DEFAULT) -->
+  <!-- THE ACTIVE DASHBOARD CONTENT -->
   <div id="unlocked-dashboard-view" style="display: none; width: 100%;">
     <!-- NAVIGATION -->
     <header class="nav">
@@ -282,22 +448,23 @@
 
     <main style="padding-top: 120px; padding-bottom: 6rem;">
       <div class="container">
-        
+
         <!-- HEADER -->
         <div class="dashboard-head">
           <div>
             <span class="rule-label"><i></i>IV &middot; Operations</span>
             <h1 class="serif-font" style="font-size: 3rem;">Salon Control Panel</h1>
-            <p>Admin portal to manage services, upload media inserts, and edit opening hours or details.</p>
+            <p>Manage services, cover &amp; click-to-play videos, edit every text on your site, customize fonts, colors, and layout.</p>
           </div>
         </div>
 
         <!-- TABS MENU -->
         <div class="dashboard-tabs">
-          <button class="dashboard-tab-btn active" data-target="tab-services">Services & Inserts</button>
-          <button class="dashboard-tab-btn" data-target="tab-cms">Storefront Copy</button>
+          <button class="dashboard-tab-btn active" data-target="tab-services">Services &amp; Inserts</button>
+          <button class="dashboard-tab-btn" data-target="tab-cms">Storefront Copy (All Text)</button>
           <button class="dashboard-tab-btn" data-target="tab-gallery">Visuals Gallery</button>
           <button class="dashboard-tab-btn" data-target="tab-font">Font &amp; Typography</button>
+          <button class="dashboard-tab-btn" data-target="tab-design">Design &amp; Choices</button>
         </div>
 
         <!-- TAB 1: SERVICES CATALOG -->
@@ -305,8 +472,10 @@
           <section class="dashboard-section table-wrapper">
             <div class="dashboard-section__head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
               <div>
-                <h3 class="serif-font">Services Catalog & Inserts</h3>
-                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Click Edit to update a service media insert. Click Delete to remove it.</p>
+                <h3 class="serif-font">Services Catalog &amp; Media Choices</h3>
+                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">
+                  Click Edit to set an Exterior Cover Picture, an On-Click Video/Photo, custom button labels, badges, or booking actions.
+                </p>
               </div>
               <button id="add-service-btn" class="btn btn--solid" style="padding:0.8rem 1.8rem;font-size:0.8rem;white-space:nowrap;">
                 + Add New Service
@@ -315,10 +484,10 @@
             <table class="dashboard-table">
               <thead>
                 <tr>
-                  <th>No.</th>
-                  <th>Service</th>
+                  <th>Order</th>
+                  <th>Service &amp; Exterior</th>
                   <th>Description</th>
-                  <th>Insert Type</th>
+                  <th>On-Click Action</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -333,215 +502,553 @@
           </section>
         </div>
 
-        <!-- TAB 2: STOREFRONT COPY EDITOR -->
+        <!-- TAB 2: STOREFRONT COPY EDITOR (EVERY TEXT & MEDIA ON THE SITE) -->
         <div class="tab-content-panel" id="tab-cms">
-          <form id="cms-editor-form" class="cms-form-grid">
-            
-            <!-- Brand Identity -->
+          <form id="cms-editor-form" class="cms-form-grid" novalidate>
+
+            <!-- Sticky Save Bar -->
+            <div class="cms-sticky-bar">
+              <div>
+                <strong style="color:hsl(var(--primary-color));font-size:0.9rem;">Storefront Editor</strong>
+                <span id="cms-unsaved-badge" style="margin-left:0.75rem;font-size:0.78rem;color:hsla(var(--text-color),0.6);">All changes synced</span>
+              </div>
+              <div style="display:flex;gap:0.75rem;align-items:center;">
+                <a href="index.html" target="_blank" class="btn btn--line" style="padding:0.65rem 1.2rem;font-size:0.75rem;">View Live Site ↗</a>
+                <button type="submit" class="btn btn--solid" id="cms-save-top-btn" style="padding:0.75rem 2rem;font-size:0.8rem;">
+                  Publish Storefront Changes
+                </button>
+              </div>
+            </div>
+
+            <!-- 1. Navigation & Page Title -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Brand Identity & Hero</h4>
+              <h4 class="serif-font">Navigation Bar &amp; Browser Title</h4>
               <div class="form-group">
-                <label for="input-logo_text">Header Logo Text</label>
-                <input type="text" id="input-logo_text" required>
+                <label for="input-site_page_title">Browser Tab Title</label>
+                <input type="text" id="input-site_page_title">
               </div>
               <div class="form-group">
-                <label for="input-hero_title">Hero Headline Text (Use \n for breaks)</label>
-                <textarea id="input-hero_title" class="cms-textarea" required></textarea>
+                <label for="input-site_meta_desc">SEO Meta Description</label>
+                <textarea id="input-site_meta_desc" class="cms-textarea"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-logo_text">Header &amp; Footer Logo Text</label>
+                <input type="text" id="input-logo_text">
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-nav_link_about">Nav Link 1 (About)</label>
+                  <input type="text" id="input-nav_link_about">
+                </div>
+                <div class="form-group">
+                  <label for="input-nav_link_services">Nav Link 2 (Services)</label>
+                  <input type="text" id="input-nav_link_services">
+                </div>
+                <div class="form-group">
+                  <label for="input-nav_link_hours">Nav Link 3 (Hours)</label>
+                  <input type="text" id="input-nav_link_hours">
+                </div>
+                <div class="form-group">
+                  <label for="input-nav_link_contact">Nav Link 4 (Contact)</label>
+                  <input type="text" id="input-nav_link_contact">
+                </div>
+                <div class="form-group">
+                  <label for="input-nav_link_book">Nav Link 5 (Book)</label>
+                  <input type="text" id="input-nav_link_book">
+                </div>
+                <div class="form-group">
+                  <label for="input-nav_link_dashboard">Nav Link 6 (Dashboard)</label>
+                  <input type="text" id="input-nav_link_dashboard">
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Hero Section -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Hero Section &amp; Media</h4>
+              <div class="form-group">
+                <label for="input-hero_eyebrow">Hero Top Gold Label (Eyebrow)</label>
+                <input type="text" id="input-hero_eyebrow">
+              </div>
+              <div class="form-group">
+                <label for="input-hero_title">Hero Headline Text (Enter for line breaks, &lt;em&gt;italic&lt;/em&gt; supported)</label>
+                <textarea id="input-hero_title" class="cms-textarea"></textarea>
               </div>
               <div class="form-group">
                 <label for="input-hero_desc">Hero Subtext Description</label>
-                <textarea id="input-hero_desc" class="cms-textarea" required></textarea>
+                <textarea id="input-hero_desc" class="cms-textarea"></textarea>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-hero_btn1">Primary Button Text</label>
+                  <input type="text" id="input-hero_btn1">
+                </div>
+                <div class="form-group">
+                  <label for="input-hero_btn2">Secondary Button Text</label>
+                  <input type="text" id="input-hero_btn2">
+                </div>
+                <div class="form-group">
+                  <label for="input-hero_caption_left">Feature Caption Left</label>
+                  <input type="text" id="input-hero_caption_left">
+                </div>
+                <div class="form-group">
+                  <label for="input-hero_caption_right">Feature Caption Right</label>
+                  <input type="text" id="input-hero_caption_right">
+                </div>
               </div>
               <div class="form-group">
-                <label for="input-hero_image_url">Hero Background Image/Video (behind everything)</label>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <label for="input-hero_image_url">Hero Background Image/Video (full screen)</label>
+                <div class="media-row">
                   <input type="text" id="input-hero_image_url" style="flex: 1;" placeholder="No image/video uploaded">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  <label class="btn btn--line" style="padding: 0.8rem 1rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
                     Browse...
                     <input type="file" class="file-uploader-input" data-target="input-hero_image_url" style="display: none;" accept="image/*,video/*">
                   </label>
-                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_image_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
+                  <button type="button" class="btn btn--line open-library-btn" data-target="input-hero_image_url" style="padding: 0.8rem 0.9rem; font-size: 0.72rem;">Library</button>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_image_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 0.9rem;font-size:0.72rem;">Delete</button>
                 </div>
+                <div class="media-preview-box" id="preview-input-hero_image_url"></div>
               </div>
               <div class="form-group">
-                <label for="input-hero_feature_url">Hero Feature Card Image/Video (floating card on right)</label>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <label for="input-hero_feature_url">Hero Floating Feature Card (right side)</label>
+                <div class="media-row">
                   <input type="text" id="input-hero_feature_url" style="flex: 1;" placeholder="No image/video uploaded">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  <label class="btn btn--line" style="padding: 0.8rem 1rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
                     Browse...
                     <input type="file" class="file-uploader-input" data-target="input-hero_feature_url" style="display: none;" accept="image/*,video/*">
                   </label>
-                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_feature_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
+                  <button type="button" class="btn btn--line open-library-btn" data-target="input-hero_feature_url" style="padding: 0.8rem 0.9rem; font-size: 0.72rem;">Library</button>
+                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-hero_feature_url" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 0.9rem;font-size:0.72rem;">Delete</button>
                 </div>
+                <div class="media-preview-box" id="preview-input-hero_feature_url"></div>
               </div>
             </div>
 
-            <!-- Intro Section Copy & Photo/Video Inserts -->
+            <!-- 3. Intro / About Section -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Intro Section Copy & Media Inserts</h4>
+              <h4 class="serif-font">Intro / About Section &amp; Showcase Cards</h4>
               <div class="form-group">
-                <label for="input-intro_title">Intro Headline Text</label>
-                <input type="text" id="input-intro_title" required>
+                <label for="input-intro_eyebrow">Gold Subhead Label (small text above big title)</label>
+                <input type="text" id="input-intro_eyebrow" placeholder="e.g. II · Where Experience Meets Passion">
+                <small class="field-hint">This edits the small gold label right above the big Intro Title.</small>
+              </div>
+              <div class="form-group">
+                <label for="input-intro_title">Main Intro Headline (big title)</label>
+                <input type="text" id="input-intro_title" placeholder="e.g. Why Clients Trust Us">
+                <small class="field-hint">This edits the large heading in the Intro section.</small>
               </div>
               <div class="form-group">
                 <label for="input-intro_desc1">Bio Column Paragraph 1</label>
-                <textarea id="input-intro_desc1" class="cms-textarea" required></textarea>
+                <textarea id="input-intro_desc1" class="cms-textarea"></textarea>
               </div>
               <div class="form-group">
                 <label for="input-intro_desc2">Bio Column Paragraph 2</label>
-                <textarea id="input-intro_desc2" class="cms-textarea" required></textarea>
+                <textarea id="input-intro_desc2" class="cms-textarea"></textarea>
               </div>
-              <div class="form-group">
-                <label for="input-intro_bridal_photo">Bridal Photo Showcase (Media Insert)</label>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
-                  <input type="text" id="input-intro_bridal_photo" style="flex: 1;" placeholder="No image/video uploaded">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
-                    Browse...
-                    <input type="file" class="file-uploader-input" data-target="input-intro_bridal_photo" style="display: none;" accept="image/*,video/*">
-                  </label>
-                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_bridal_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
+
+              <div class="modal-section-box">
+                <span class="modal-section-title">Intro Card 1 (Left Showcase)</span>
+                <div class="form-group">
+                  <label for="input-intro_bridal_badge">Badge Label</label>
+                  <input type="text" id="input-intro_bridal_badge">
+                </div>
+                <div class="form-group">
+                  <label for="input-intro_bridal_photo">Exterior Cover Picture (shown on card)</label>
+                  <div class="media-row">
+                    <input type="text" id="input-intro_bridal_photo" style="flex: 1;" placeholder="No image uploaded">
+                    <label class="btn btn--line" style="padding: 0.7rem 0.9rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
+                      Browse...
+                      <input type="file" class="file-uploader-input" data-target="input-intro_bridal_photo" style="display: none;" accept="image/*,video/*">
+                    </label>
+                    <button type="button" class="btn btn--line open-library-btn" data-target="input-intro_bridal_photo" style="padding: 0.7rem 0.8rem; font-size: 0.72rem;">Library</button>
+                    <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_bridal_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.7rem 0.8rem;font-size:0.72rem;">Delete</button>
+                  </div>
+                  <div class="media-preview-box" id="preview-input-intro_bridal_photo"></div>
+                </div>
+                <div class="form-group">
+                  <label for="input-intro_bridal_click_media">On-Click Video/Photo (optional — plays when clicked!)</label>
+                  <div class="media-row">
+                    <input type="text" id="input-intro_bridal_click_media" style="flex: 1;" placeholder="Leave blank to show exterior image">
+                    <label class="btn btn--line" style="padding: 0.7rem 0.9rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
+                      Browse...
+                      <input type="file" class="file-uploader-input" data-target="input-intro_bridal_click_media" style="display: none;" accept="image/*,video/*">
+                    </label>
+                    <button type="button" class="btn btn--line open-library-btn" data-target="input-intro_bridal_click_media" style="padding: 0.7rem 0.8rem; font-size: 0.72rem;">Library</button>
+                    <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_bridal_click_media" style="border-color:#c94c4c;color:#c94c4c;padding:0.7rem 0.8rem;font-size:0.72rem;">Delete</button>
+                  </div>
+                  <div class="media-preview-box" id="preview-input-intro_bridal_click_media"></div>
                 </div>
               </div>
-              <div class="form-group">
-                <label for="input-intro_certificates_photo">Expert Certificates Photo (Media Insert)</label>
-                <div style="display: flex; gap: 0.5rem; align-items: center;">
-                  <input type="text" id="input-intro_certificates_photo" style="flex: 1;" placeholder="No image/video uploaded">
-                  <label class="btn btn--line" style="padding: 0.8rem 1.2rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
-                    Browse...
-                    <input type="file" class="file-uploader-input" data-target="input-intro_certificates_photo" style="display: none;" accept="image/*,video/*">
-                  </label>
-                  <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_certificates_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.8rem 1.2rem;font-size:0.75rem;">Delete</button>
+
+              <div class="modal-section-box">
+                <span class="modal-section-title">Intro Card 2 (Right Showcase)</span>
+                <div class="form-group">
+                  <label for="input-intro_certificates_badge">Badge Label</label>
+                  <input type="text" id="input-intro_certificates_badge">
+                </div>
+                <div class="form-group">
+                  <label for="input-intro_certificates_photo">Exterior Cover Picture (shown on card)</label>
+                  <div class="media-row">
+                    <input type="text" id="input-intro_certificates_photo" style="flex: 1;" placeholder="No image uploaded">
+                    <label class="btn btn--line" style="padding: 0.7rem 0.9rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
+                      Browse...
+                      <input type="file" class="file-uploader-input" data-target="input-intro_certificates_photo" style="display: none;" accept="image/*,video/*">
+                    </label>
+                    <button type="button" class="btn btn--line open-library-btn" data-target="input-intro_certificates_photo" style="padding: 0.7rem 0.8rem; font-size: 0.72rem;">Library</button>
+                    <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_certificates_photo" style="border-color:#c94c4c;color:#c94c4c;padding:0.7rem 0.8rem;font-size:0.72rem;">Delete</button>
+                  </div>
+                  <div class="media-preview-box" id="preview-input-intro_certificates_photo"></div>
+                </div>
+                <div class="form-group">
+                  <label for="input-intro_certificates_click_media">On-Click Video/Photo (optional — plays when clicked!)</label>
+                  <div class="media-row">
+                    <input type="text" id="input-intro_certificates_click_media" style="flex: 1;" placeholder="Leave blank to show exterior image">
+                    <label class="btn btn--line" style="padding: 0.7rem 0.9rem; font-size: 0.72rem; cursor: pointer; margin-bottom: 0;">
+                      Browse...
+                      <input type="file" class="file-uploader-input" data-target="input-intro_certificates_click_media" style="display: none;" accept="image/*,video/*">
+                    </label>
+                    <button type="button" class="btn btn--line open-library-btn" data-target="input-intro_certificates_click_media" style="padding: 0.7rem 0.8rem; font-size: 0.72rem;">Library</button>
+                    <button type="button" class="btn btn--line clear-media-btn" data-target="input-intro_certificates_click_media" style="border-color:#c94c4c;color:#c94c4c;padding:0.7rem 0.8rem;font-size:0.72rem;">Delete</button>
+                  </div>
+                  <div class="media-preview-box" id="preview-input-intro_certificates_click_media"></div>
                 </div>
               </div>
             </div>
 
-            <!-- Summer Schedule Hours -->
+            <!-- 4. Services & Gallery Section Titles -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Summer Schedule Hours</h4>
+              <h4 class="serif-font">Services &amp; Gallery Section Headings</h4>
               <div class="form-group">
-                <label for="input-hours_summer_title">Summer Schedule Title</label>
-                <input type="text" id="input-hours_summer_title" required>
+                <label for="input-services_eyebrow">Services Gold Eyebrow</label>
+                <input type="text" id="input-services_eyebrow">
+              </div>
+              <div class="form-group">
+                <label for="input-services_title">Services Section Title</label>
+                <input type="text" id="input-services_title">
+              </div>
+              <div class="form-group">
+                <label for="input-services_desc">Services Section Subtitle</label>
+                <textarea id="input-services_desc" class="cms-textarea"></textarea>
+              </div>
+              <hr style="border:none;border-top:1px solid hsla(var(--border-color),0.3);">
+              <div class="form-group">
+                <label for="input-gallery_eyebrow">Gallery Gold Eyebrow</label>
+                <input type="text" id="input-gallery_eyebrow">
+              </div>
+              <div class="form-group">
+                <label for="input-gallery_title">Gallery Section Title</label>
+                <input type="text" id="input-gallery_title">
+              </div>
+              <div class="form-group">
+                <label for="input-gallery_desc">Gallery Section Subtitle</label>
+                <textarea id="input-gallery_desc" class="cms-textarea"></textarea>
+              </div>
+            </div>
+
+            <!-- 5. Hours Section & Summer Card -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Hours Header &amp; Summer Schedule</h4>
+              <div class="form-group">
+                <label for="input-hours_eyebrow">Hours Gold Eyebrow</label>
+                <input type="text" id="input-hours_eyebrow">
+              </div>
+              <div class="form-group">
+                <label for="input-hours_title">Hours Main Title</label>
+                <input type="text" id="input-hours_title">
+              </div>
+              <div class="form-group">
+                <label for="input-hours_desc">Hours Subtitle</label>
+                <input type="text" id="input-hours_desc">
+              </div>
+              <hr style="border:none;border-top:1px solid hsla(var(--border-color),0.3);">
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-hours_summer_eyebrow">Summer Eyebrow</label>
+                  <input type="text" id="input-hours_summer_eyebrow">
+                </div>
+                <div class="form-group">
+                  <label for="input-hours_summer_bg">Watermark Text (3 letters)</label>
+                  <input type="text" id="input-hours_summer_bg">
+                </div>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-hours_summer_icon">Season Icon / Emoji</label>
+                  <input type="text" id="input-hours_summer_icon">
+                </div>
+                <div class="form-group">
+                  <label for="input-hours_summer_title">Summer Schedule Title</label>
+                  <input type="text" id="input-hours_summer_title">
+                </div>
               </div>
               <div class="form-group">
                 <label for="input-hours_summer_line1">Schedule Line 1</label>
-                <input type="text" id="input-hours_summer_line1" required>
+                <input type="text" id="input-hours_summer_line1">
               </div>
               <div class="form-group">
                 <label for="input-hours_summer_line2">Schedule Line 2</label>
-                <input type="text" id="input-hours_summer_line2" required>
+                <input type="text" id="input-hours_summer_line2">
               </div>
               <div class="form-group">
                 <label for="input-hours_summer_line3">Schedule Line 3</label>
-                <input type="text" id="input-hours_summer_line3" required>
+                <input type="text" id="input-hours_summer_line3">
               </div>
             </div>
 
-            <!-- Winter Schedule Hours -->
+            <!-- 6. Winter Schedule Hours -->
             <div class="cms-form-card">
               <h4 class="serif-font">Winter Schedule Hours</h4>
-              <div class="form-group">
-                <label for="input-hours_winter_title">Winter Schedule Title</label>
-                <input type="text" id="input-hours_winter_title" required>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-hours_winter_eyebrow">Winter Eyebrow</label>
+                  <input type="text" id="input-hours_winter_eyebrow">
+                </div>
+                <div class="form-group">
+                  <label for="input-hours_winter_bg">Watermark Text (3 letters)</label>
+                  <input type="text" id="input-hours_winter_bg">
+                </div>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-hours_winter_icon">Season Icon / Emoji</label>
+                  <input type="text" id="input-hours_winter_icon">
+                </div>
+                <div class="form-group">
+                  <label for="input-hours_winter_title">Winter Schedule Title</label>
+                  <input type="text" id="input-hours_winter_title">
+                </div>
               </div>
               <div class="form-group">
                 <label for="input-hours_winter_line1">Schedule Line 1</label>
-                <input type="text" id="input-hours_winter_line1" required>
+                <input type="text" id="input-hours_winter_line1">
               </div>
               <div class="form-group">
                 <label for="input-hours_winter_line2">Schedule Line 2</label>
-                <input type="text" id="input-hours_winter_line2" required>
+                <input type="text" id="input-hours_winter_line2">
               </div>
               <div class="form-group">
                 <label for="input-hours_winter_line3">Schedule Line 3</label>
-                <input type="text" id="input-hours_winter_line3" required>
+                <input type="text" id="input-hours_winter_line3">
               </div>
             </div>
 
-            <!-- Address Location Settings -->
+            <!-- 7. Physical Address & Location -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Physical Address & Location</h4>
+              <h4 class="serif-font">Location Section &amp; Physical Address</h4>
               <div class="form-group">
-                <label for="input-address_title">Address Section Title</label>
-                <input type="text" id="input-address_title" required>
+                <label for="input-contact_eyebrow">Section Gold Eyebrow</label>
+                <input type="text" id="input-contact_eyebrow">
               </div>
               <div class="form-group">
-                <label for="input-address_line1">Street Details</label>
-                <input type="text" id="input-address_line1" required>
+                <label for="input-contact_section_title">Section Main Title</label>
+                <input type="text" id="input-contact_section_title">
               </div>
               <div class="form-group">
-                <label for="input-address_line2">Landmark</label>
-                <input type="text" id="input-address_line2" required>
+                <label for="input-contact_section_desc">Section Subtitle</label>
+                <textarea id="input-contact_section_desc" class="cms-textarea"></textarea>
               </div>
               <div class="form-group">
-                <label for="input-address_line3">Region, City, Country</label>
-                <input type="text" id="input-address_line3" required>
+                <label for="input-address_title">Address Card Title</label>
+                <input type="text" id="input-address_title">
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-address_label1">Label 1</label>
+                  <input type="text" id="input-address_label1">
+                </div>
+                <div class="form-group">
+                  <label for="input-address_line1">Street Details</label>
+                  <input type="text" id="input-address_line1">
+                </div>
+                <div class="form-group">
+                  <label for="input-address_label2">Label 2</label>
+                  <input type="text" id="input-address_label2">
+                </div>
+                <div class="form-group">
+                  <label for="input-address_line2">Landmark</label>
+                  <input type="text" id="input-address_line2">
+                </div>
+                <div class="form-group">
+                  <label for="input-address_label3">Label 3</label>
+                  <input type="text" id="input-address_label3">
+                </div>
+                <div class="form-group">
+                  <label for="input-address_line3">Region, City, Country</label>
+                  <input type="text" id="input-address_line3">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="input-address_map_btn">Map Button Text</label>
+                <input type="text" id="input-address_map_btn">
               </div>
               <div class="form-group">
                 <label for="input-address_map_link">Google Maps Location Link</label>
-                <textarea id="input-address_map_link" class="cms-textarea" required></textarea>
+                <textarea id="input-address_map_link" class="cms-textarea"></textarea>
               </div>
             </div>
 
-            <!-- Socials Credentials -->
+            <!-- 8. Reservation, Contact & Socials -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Socials Credentials</h4>
+              <h4 class="serif-font">Contact &amp; Socials Credentials</h4>
               <div class="form-group">
-                <label for="input-credentials_title">Credentials Title</label>
-                <input type="text" id="input-credentials_title" required>
+                <label for="input-contact_title">Contact Card Title</label>
+                <input type="text" id="input-contact_title">
               </div>
-              <div class="form-group">
-                <label for="input-credentials_instagram">Instagram handle (no @ symbol)</label>
-                <input type="text" id="input-credentials_instagram" required>
-              </div>
-              <div class="form-group">
-                <label for="input-credentials_facebook">Facebook profile name</label>
-                <input type="text" id="input-credentials_facebook" required>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-contact_label_phone">Phone Label</label>
+                  <input type="text" id="input-contact_label_phone">
+                </div>
+                <div class="form-group">
+                  <label for="input-contact_phone">Salon Phone</label>
+                  <input type="text" id="input-contact_phone">
+                </div>
+                <div class="form-group">
+                  <label for="input-contact_label_whatsapp">WhatsApp Label</label>
+                  <input type="text" id="input-contact_label_whatsapp">
+                </div>
+                <div class="form-group">
+                  <label for="input-contact_whatsapp">WhatsApp Number (+961...)</label>
+                  <input type="text" id="input-contact_whatsapp">
+                </div>
+                <div class="form-group">
+                  <label for="input-contact_label_email">Email Label</label>
+                  <input type="text" id="input-contact_label_email">
+                </div>
+                <div class="form-group">
+                  <label for="input-contact_email">Inquiry Email</label>
+                  <input type="text" id="input-contact_email">
+                </div>
+                <div class="form-group">
+                  <label for="input-credentials_label_instagram">Instagram Label</label>
+                  <input type="text" id="input-credentials_label_instagram">
+                </div>
+                <div class="form-group">
+                  <label for="input-credentials_instagram">Instagram handle (no @)</label>
+                  <input type="text" id="input-credentials_instagram">
+                </div>
+                <div class="form-group">
+                  <label for="input-credentials_label_facebook">Facebook Label</label>
+                  <input type="text" id="input-credentials_label_facebook">
+                </div>
+                <div class="form-group">
+                  <label for="input-credentials_facebook">Facebook profile name</label>
+                  <input type="text" id="input-credentials_facebook">
+                </div>
               </div>
             </div>
 
-            <!-- Reservation & Contact Details -->
+            <!-- 9. Reservation CTA & Stats -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Reservation & Contact Details</h4>
-              <div class="form-group">
-                <label for="input-contact_title">Contact Title</label>
-                <input type="text" id="input-contact_title" required>
+              <h4 class="serif-font">Booking Banner &amp; Animated Stats</h4>
+              <div class="modal-two-col" style="grid-template-columns: 1fr 1fr 2fr;">
+                <div class="form-group">
+                  <label for="input-res_stat1_num">Stat 1 #</label>
+                  <input type="number" id="input-res_stat1_num">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat1_suffix">Suffix</label>
+                  <input type="text" id="input-res_stat1_suffix">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat1_label">Stat 1 Label</label>
+                  <input type="text" id="input-res_stat1_label">
+                </div>
+              </div>
+              <div class="modal-two-col" style="grid-template-columns: 1fr 1fr 2fr;">
+                <div class="form-group">
+                  <label for="input-res_stat2_num">Stat 2 #</label>
+                  <input type="number" id="input-res_stat2_num">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat2_suffix">Suffix</label>
+                  <input type="text" id="input-res_stat2_suffix">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat2_label">Stat 2 Label</label>
+                  <input type="text" id="input-res_stat2_label">
+                </div>
+              </div>
+              <div class="modal-two-col" style="grid-template-columns: 1fr 1fr 2fr;">
+                <div class="form-group">
+                  <label for="input-res_stat3_num">Stat 3 #</label>
+                  <input type="number" id="input-res_stat3_num">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat3_suffix">Suffix</label>
+                  <input type="text" id="input-res_stat3_suffix">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_stat3_label">Stat 3 Label</label>
+                  <input type="text" id="input-res_stat3_label">
+                </div>
               </div>
               <div class="form-group">
-                <label for="input-contact_phone">Salon Phone line</label>
-                <input type="text" id="input-contact_phone" required>
+                <label for="input-res_eyebrow">Booking Eyebrow</label>
+                <input type="text" id="input-res_eyebrow">
               </div>
               <div class="form-group">
-                <label for="input-contact_whatsapp">WhatsApp phone (include country code e.g. +961...)</label>
-                <input type="text" id="input-contact_whatsapp" required>
+                <label for="input-res_title">Booking Headline (&lt;em&gt;italic&lt;/em&gt; supported)</label>
+                <textarea id="input-res_title" class="cms-textarea"></textarea>
               </div>
               <div class="form-group">
-                <label for="input-contact_email">Inquiry Email</label>
-                <input type="text" id="input-contact_email" required>
+                <label for="input-res_desc">Booking Subtext</label>
+                <textarea id="input-res_desc" class="cms-textarea"></textarea>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-res_btn_whatsapp">WhatsApp Button Text</label>
+                  <input type="text" id="input-res_btn_whatsapp">
+                </div>
+                <div class="form-group">
+                  <label for="input-res_btn_phone">Call Button Text</label>
+                  <input type="text" id="input-res_btn_phone">
+                </div>
               </div>
             </div>
 
-            <!-- Footer Copy settings -->
+            <!-- 10. Footer Branding Copy -->
             <div class="cms-form-card">
-              <h4 class="serif-font">Footer Branding Copy</h4>
+              <h4 class="serif-font">Footer Branding &amp; Legal Copy</h4>
               <div class="form-group">
                 <label for="input-footer_desc">Footer Tagline description</label>
-                <textarea id="input-footer_desc" class="cms-textarea" required></textarea>
+                <textarea id="input-footer_desc" class="cms-textarea"></textarea>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-footer_col1_title">Footer Col 1 Title</label>
+                  <input type="text" id="input-footer_col1_title">
+                </div>
+                <div class="form-group">
+                  <label for="input-footer_col2_title">Footer Col 2 Title</label>
+                  <input type="text" id="input-footer_col2_title">
+                </div>
               </div>
               <div class="form-group">
                 <label for="input-footer_address">Footer Short Address</label>
-                <input type="text" id="input-footer_address" required>
+                <input type="text" id="input-footer_address">
               </div>
               <div class="form-group">
                 <label for="input-footer_phone">Footer WhatsApp</label>
-                <input type="text" id="input-footer_phone" required>
+                <input type="text" id="input-footer_phone">
               </div>
               <div class="form-group">
                 <label for="input-footer_email">Footer Email</label>
-                <input type="text" id="input-footer_email" required>
+                <input type="text" id="input-footer_email">
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label for="input-footer_copyright">Copyright Text</label>
+                  <input type="text" id="input-footer_copyright">
+                </div>
+                <div class="form-group">
+                  <label for="input-footer_partner_badge">Partner Badge Text</label>
+                  <input type="text" id="input-footer_partner_badge">
+                </div>
               </div>
             </div>
 
-            <!-- Submit Button (Full Width) -->
+            <!-- Submit Button (Bottom Full Width) -->
             <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
               <button type="submit" class="btn btn--solid" style="padding: 1.1rem 3rem;">
                 Publish Storefront Changes
@@ -557,7 +1064,7 @@
             <div class="dashboard-section__head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
               <div>
                 <h3 class="serif-font">Visuals Gallery Manager</h3>
-                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Add, edit, or delete photos and videos shown in the "From the Chair" gallery section.</p>
+                <p style="font-size: 0.85rem; color: hsla(var(--text-color), 0.6);">Add photos or videos shown in "From the Chair". Set a picture on the outside and play a video or full image on click.</p>
               </div>
               <button id="add-gallery-item-btn" class="btn btn--solid" style="padding:0.8rem 1.8rem;font-size:0.8rem;white-space:nowrap;">
                 + Add New Media Item
@@ -566,10 +1073,10 @@
             <table class="dashboard-table">
               <thead>
                 <tr>
-                  <th>Media Preview</th>
+                  <th>Exterior Preview</th>
                   <th>Title</th>
                   <th>Section Tag</th>
-                  <th>Type</th>
+                  <th>Click Media Type</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -587,23 +1094,165 @@
         <!-- TAB 4: FONT & TYPOGRAPHY -->
         <div class="tab-content-panel" id="tab-font">
           <section class="dashboard-section">
-            <div class="dashboard-section__head" style="margin-bottom:2rem;">
-              <h3 class="serif-font">Font &amp; Typography</h3>
-              <p style="font-size:0.85rem;color:hsla(var(--text-color),0.6);">Choose the global font for the salon website. Changes apply instantly and persist across sessions.</p>
+            <div class="dashboard-section__head" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+              <div>
+                <h3 class="serif-font">Font &amp; Typography Studio</h3>
+                <p style="font-size:0.85rem;color:hsla(var(--text-color),0.6);">Choose from 160+ curated fonts or enter ANY Google Font name. Set Body &amp; Headings together or separately!</p>
+              </div>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;" id="font-target-switcher">
+                <button type="button" class="btn btn--solid font-target-btn active" data-target="site_font" style="padding:0.65rem 1.2rem;font-size:0.75rem;">
+                  Editing: Global / Body Font
+                </button>
+                <button type="button" class="btn btn--line font-target-btn" data-target="heading_font" style="padding:0.65rem 1.2rem;font-size:0.75rem;">
+                  Editing: Headings Font
+                </button>
+              </div>
             </div>
+
+            <!-- Custom Google Font Input -->
+            <div style="margin-bottom:1.75rem;padding:1.25rem;background:hsla(var(--bg-color),0.5);border:1px solid hsla(var(--border-color),0.5);border-radius:8px;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;">
+                <label for="custom-google-font-input" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:hsl(var(--primary-color));display:block;margin-bottom:0.35rem;">Use ANY Google Font (1,600+ fonts)</label>
+                <input type="text" id="custom-google-font-input" placeholder="Type any Google Font name e.g. Cinzel, Tajawal, Bodoni Moda, Syne..." style="width:100%;">
+              </div>
+              <button type="button" id="apply-custom-font-btn" class="btn btn--solid" style="padding:0.85rem 1.5rem;font-size:0.78rem;align-self:flex-end;">
+                Apply Custom Font
+              </button>
+              <button type="button" id="reset-heading-inherit-btn" class="btn btn--line" style="padding:0.85rem 1.2rem;font-size:0.75rem;align-self:flex-end;display:none;">
+                Match Body Font
+              </button>
+            </div>
+
+            <!-- Live Preview -->
+            <div style="margin-bottom:2rem;padding:1.75rem;background:hsla(var(--bg-color),0.45);border:1px solid hsla(var(--primary-color),0.35);border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+                <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:hsl(var(--primary-color));">Live Typography Preview</span>
+                <span id="font-active-summary" style="font-size:0.78rem;color:hsla(var(--text-color),0.65);"></span>
+              </div>
+              <div id="font-preview-heading" style="font-size:2.1rem;line-height:1.25;margin-bottom:0.5rem;">
+                Salon Gaby — Where Experience Meets Passion.
+              </div>
+              <div id="font-preview-body" style="font-size:1rem;line-height:1.6;opacity:0.78;">
+                Professional styling and haircare services designed by Gaby Abou Khalil, tailored to bring salon-grade discipline and natural glass shine to your hair.
+              </div>
+            </div>
+
             <div id="font-picker-container" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.25rem;">
               <!-- Font cards injected by JS -->
             </div>
-            <div style="margin-top:2.5rem;padding:1.5rem;background:hsl(var(--card-bg));border:1px solid hsla(var(--border-color),0.4);border-radius:8px;">
-              <p style="font-size:0.85rem;color:hsla(var(--text-color),0.6);margin-bottom:0.75rem;">Live Preview</p>
-              <div id="font-preview-text" style="font-size:2rem;line-height:1.4;">
-                Salon Gaby — Where Experience Meets Passion.
+          </section>
+        </div>
+
+        <!-- TAB 5: DESIGN & CHOICES -->
+        <div class="tab-content-panel" id="tab-design">
+          <div class="cms-form-grid">
+
+            <!-- Brand Color & Theme -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Brand Color &amp; Theme Mode</h4>
+              <div class="form-group">
+                <label>Accent / Gold Signature Color</label>
+                <div class="color-swatch-row" id="accent-swatches">
+                  <button type="button" class="color-swatch" data-color="#d4af37" title="Classic Gold" style="background:#d4af37;"></button>
+                  <button type="button" class="color-swatch" data-color="#e0a39a" title="Rose Gold" style="background:#e0a39a;"></button>
+                  <button type="button" class="color-swatch" data-color="#e8d5b7" title="Champagne" style="background:#e8d5b7;"></button>
+                  <button type="button" class="color-swatch" data-color="#c0c5ce" title="Platinum Silver" style="background:#c0c5ce;"></button>
+                  <button type="button" class="color-swatch" data-color="#b83b5e" title="Velvet Ruby" style="background:#b83b5e;"></button>
+                  <button type="button" class="color-swatch" data-color="#2e8b57" title="Emerald" style="background:#2e8b57;"></button>
+                  <button type="button" class="color-swatch" data-color="#cd8c52" title="Bronze Amber" style="background:#cd8c52;"></button>
+                  <input type="color" id="design-accent-color" value="#d4af37" style="width:46px !important;height:36px !important;padding:2px !important;cursor:pointer;">
+                </div>
               </div>
-              <div id="font-preview-subtext" style="margin-top:0.5rem;font-size:0.95rem;opacity:0.7;">
-                Professional styling and haircare services designed by Gaby Abou Khalil.
+              <div class="form-group">
+                <label>Visitor Theme Mode</label>
+                <div class="choice-grid" data-design-key="default_theme">
+                  <button type="button" class="choice-chip" data-val="auto"><strong>Dark Default</strong><small>Visitors can toggle</small></button>
+                  <button type="button" class="choice-chip" data-val="light"><strong>Light Default</strong><small>Visitors can toggle</small></button>
+                  <button type="button" class="choice-chip" data-val="force-dark"><strong>Always Dark</strong><small>Luxury dark mode</small></button>
+                  <button type="button" class="choice-chip" data-val="force-light"><strong>Always Light</strong><small>Linen light mode</small></button>
+                </div>
               </div>
             </div>
-          </section>
+
+            <!-- Service Cards Layout -->
+            <div class="cms-form-card">
+              <h4 class="serif-font">Service Cards Layout &amp; Style</h4>
+              <div class="form-group">
+                <label>Columns per Row (Desktop)</label>
+                <div class="choice-grid" data-design-key="services_columns">
+                  <button type="button" class="choice-chip" data-val="2"><strong>2 Columns</strong><small>Large editorial cards</small></button>
+                  <button type="button" class="choice-chip" data-val="3"><strong>3 Columns</strong><small>Classic balanced</small></button>
+                  <button type="button" class="choice-chip" data-val="4"><strong>4 Columns</strong><small>Compact showcase</small></button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Card Image Aspect Ratio</label>
+                <div class="choice-grid" data-design-key="services_aspect">
+                  <button type="button" class="choice-chip" data-val="1/1"><strong>Square (1:1)</strong><small>Classic square</small></button>
+                  <button type="button" class="choice-chip" data-val="3/4"><strong>Portrait (3:4)</strong><small>Tall salon look</small></button>
+                  <button type="button" class="choice-chip" data-val="4/5"><strong>Editorial (4:5)</strong><small>Instagram portrait</small></button>
+                  <button type="button" class="choice-chip" data-val="4/3"><strong>Landscape (4:3)</strong><small>Wide photo frame</small></button>
+                </div>
+              </div>
+              <div class="modal-two-col">
+                <div class="form-group">
+                  <label>Image Fit</label>
+                  <div class="choice-grid" data-design-key="services_fit">
+                    <button type="button" class="choice-chip" data-val="cover"><strong>Fill Frame</strong><small>Edge-to-edge crop</small></button>
+                    <button type="button" class="choice-chip" data-val="contain"><strong>Full Photo</strong><small>No cropping</small></button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>3D Card Tilt</label>
+                  <div class="choice-grid" data-design-key="card_tilt">
+                    <button type="button" class="choice-chip" data-val="on"><strong>On</strong><small>Interactive 3D tilt</small></button>
+                    <button type="button" class="choice-chip" data-val="off"><strong>Off</strong><small>Flat clean hover</small></button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Card Corner Roundness</label>
+                <div class="choice-grid" data-design-key="card_radius">
+                  <button type="button" class="choice-chip" data-val="0px"><strong>Sharp (0px)</strong><small>Minimalist</small></button>
+                  <button type="button" class="choice-chip" data-val="4px"><strong>Subtle (4px)</strong><small>Default editorial</small></button>
+                  <button type="button" class="choice-chip" data-val="12px"><strong>Rounded (12px)</strong><small>Modern soft</small></button>
+                  <button type="button" class="choice-chip" data-val="20px"><strong>Luxury (20px)</strong><small>Ultra smooth</small></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Show / Hide Website Sections -->
+            <div class="cms-form-card" style="grid-column: 1 / -1;">
+              <h4 class="serif-font">Show / Hide Website Sections</h4>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0.9rem;">
+                <div class="toggle-row">
+                  <label for="toggle-sec-about">Show Intro / About Section</label>
+                  <input type="checkbox" id="toggle-sec-about" data-sec-key="show_section_about" checked>
+                </div>
+                <div class="toggle-row">
+                  <label for="toggle-sec-services">Show Services Catalog</label>
+                  <input type="checkbox" id="toggle-sec-services" data-sec-key="show_section_services" checked>
+                </div>
+                <div class="toggle-row">
+                  <label for="toggle-sec-hours">Show Opening Hours</label>
+                  <input type="checkbox" id="toggle-sec-hours" data-sec-key="show_section_hours" checked>
+                </div>
+                <div class="toggle-row">
+                  <label for="toggle-sec-contact">Show Address &amp; Contact</label>
+                  <input type="checkbox" id="toggle-sec-contact" data-sec-key="show_section_contact" checked>
+                </div>
+                <div class="toggle-row">
+                  <label for="toggle-sec-reservation">Show Booking CTA Banner</label>
+                  <input type="checkbox" id="toggle-sec-reservation" data-sec-key="show_section_reservation" checked>
+                </div>
+                <div class="toggle-row">
+                  <label for="toggle-sec-gallery">Show Visuals Gallery</label>
+                  <input type="checkbox" id="toggle-sec-gallery" data-sec-key="show_section_gallery" checked>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
 
       </div>
@@ -614,7 +1263,7 @@
   <div class="product-modal" id="service-edit-modal">
     <div class="product-modal-box">
       <div class="checkout-box__head">
-        <h3 class="serif-font" style="font-size: 1.4rem;">Edit Service & Media Insert</h3>
+        <h3 class="serif-font" style="font-size: 1.4rem;">Edit Service &amp; Media Choices</h3>
         <button class="icon-btn" id="service-modal-close" aria-label="Close service editor">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -624,10 +1273,16 @@
 
       <form class="product-modal-form" id="service-modal-form">
         <input type="hidden" id="edit-service-id">
-        
-        <div class="form-group">
-          <label for="edit-service-name">Service Name</label>
-          <input type="text" id="edit-service-name" required>
+
+        <div class="modal-two-col">
+          <div class="form-group">
+            <label for="edit-service-name">Service Name</label>
+            <input type="text" id="edit-service-name" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-service-badge">Corner Badge (optional, e.g. Signature, Video)</label>
+            <input type="text" id="edit-service-badge" placeholder="Leave blank for none">
+          </div>
         </div>
 
         <div class="form-group">
@@ -635,28 +1290,106 @@
           <textarea id="edit-service-desc" class="cms-textarea" required></textarea>
         </div>
 
-        <div class="form-group">
-          <label for="edit-service-media-type">Insert Media Type</label>
-          <select id="edit-service-media-type" class="order-actions-select" style="width: 100%; padding: 0.9rem;">
-            <option value="image">Image (JPEG, PNG, WebP)</option>
-            <option value="video">Video (MP4, WebM)</option>
-          </select>
+        <!-- Exterior Card Media -->
+        <div class="modal-section-box">
+          <span class="modal-section-title">1. Exterior Cover Media (Shown on the Service Card)</span>
+          <div class="form-group">
+            <label for="edit-service-media-type">Exterior Media Type</label>
+            <select id="edit-service-media-type" class="order-actions-select" style="width: 100%; padding: 0.85rem;">
+              <option value="image">Picture (Recommended for clean card exterior)</option>
+              <option value="video">Looping Video on Exterior</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-service-media-path">Exterior Picture / Video URL</label>
+            <div class="media-row">
+              <input type="text" id="edit-service-media-path" style="flex: 1;" placeholder="Upload a picture or pick from Library">
+              <label class="btn btn--line" style="padding: 0.75rem 1.1rem; font-size: 0.75rem; cursor: pointer; margin-bottom: 0;">
+                Browse...
+                <input type="file" class="file-uploader-input" data-target="edit-service-media-path" data-type-target="edit-service-media-type" style="display: none;" accept="image/*,video/*">
+              </label>
+              <button type="button" class="btn btn--line open-library-btn" data-target="edit-service-media-path" style="padding: 0.75rem 0.9rem; font-size: 0.75rem;">Library</button>
+              <button type="button" class="btn btn--line clear-media-btn" data-target="edit-service-media-path" style="border-color:#c94c4c;color:#c94c4c;padding:0.75rem 0.9rem;font-size:0.75rem;">Clear</button>
+            </div>
+            <div class="media-preview-box" id="preview-edit-service-media-path"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-service-hover-path">Optional Hover Picture (crossfades on mouse hover)</label>
+            <div class="media-row">
+              <input type="text" id="edit-service-hover-path" style="flex: 1;" placeholder="Optional second angle picture">
+              <label class="btn btn--line" style="padding: 0.75rem 1.1rem; font-size: 0.75rem; cursor: pointer; margin-bottom: 0;">
+                Browse...
+                <input type="file" class="file-uploader-input" data-target="edit-service-hover-path" style="display: none;" accept="image/*">
+              </label>
+              <button type="button" class="btn btn--line open-library-btn" data-target="edit-service-hover-path" style="padding: 0.75rem 0.9rem; font-size: 0.75rem;">Library</button>
+              <button type="button" class="btn btn--line clear-media-btn" data-target="edit-service-hover-path" style="border-color:#c94c4c;color:#c94c4c;padding:0.75rem 0.9rem;font-size:0.75rem;">Clear</button>
+            </div>
+            <div class="media-preview-box" id="preview-edit-service-hover-path"></div>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="edit-service-media-path">Insert Media File (Image/Video)</label>
-          <div style="display: flex; gap: 1rem; align-items: center;">
-            <input type="text" id="edit-service-media-path" style="flex: 1;" placeholder="No media uploaded yet">
-            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
-              Browse...
-              <input type="file" class="file-uploader-input" data-target="edit-service-media-path" style="display: none;" accept="image/*,video/*">
-            </label>
+        <!-- On-Click Action & Video Choice -->
+        <div class="modal-section-box">
+          <span class="modal-section-title">2. What Happens When Client Clicks This Card?</span>
+          <div class="form-group">
+            <label for="edit-service-click-action">Click Action Choice</label>
+            <select id="edit-service-click-action" class="order-actions-select" style="width: 100%; padding: 0.85rem;">
+              <option value="lightbox">Exterior Picture → Play Video / Show Different Media on Click</option>
+              <option value="same">Open Exterior Media in Lightbox</option>
+              <option value="whatsapp">Open WhatsApp Booking for this Service</option>
+              <option value="scroll_contact">Scroll to Booking / Contact Section</option>
+              <option value="link">Open Custom Link / URL</option>
+            </select>
+          </div>
+
+          <div id="service-showcase-group" class="form-group">
+            <label for="edit-service-showcase-type">On-Click Media Type</label>
+            <select id="edit-service-showcase-type" class="order-actions-select" style="width: 100%; padding: 0.85rem; margin-bottom: 0.75rem;">
+              <option value="video">Video (MP4, MOV, WebM) — Exterior is Picture, Click Plays Video!</option>
+              <option value="image">Picture (Show a different full-size photo on click)</option>
+            </select>
+
+            <label for="edit-service-showcase-path">On-Click Video or Photo URL</label>
+            <div class="media-row">
+              <input type="text" id="edit-service-showcase-path" style="flex: 1;" placeholder="Upload the video/photo that opens on click">
+              <label class="btn btn--line" style="padding: 0.75rem 1.1rem; font-size: 0.75rem; cursor: pointer; margin-bottom: 0;">
+                Browse...
+                <input type="file" class="file-uploader-input" data-target="edit-service-showcase-path" data-type-target="edit-service-showcase-type" style="display: none;" accept="image/*,video/*">
+              </label>
+              <button type="button" class="btn btn--line open-library-btn" data-target="edit-service-showcase-path" style="padding: 0.75rem 0.9rem; font-size: 0.75rem;">Library</button>
+              <button type="button" class="btn btn--line clear-media-btn" data-target="edit-service-showcase-path" style="border-color:#c94c4c;color:#c94c4c;padding:0.75rem 0.9rem;font-size:0.75rem;">Clear</button>
+            </div>
+            <div class="media-preview-box" id="preview-edit-service-showcase-path"></div>
+          </div>
+
+          <div id="service-custom-link-group" class="form-group" style="display:none;">
+            <label for="edit-service-custom-link">Custom Link URL</label>
+            <input type="text" id="edit-service-custom-link" placeholder="https://...">
+          </div>
+
+          <div class="modal-two-col">
+            <div class="form-group">
+              <label for="edit-service-button-text">Card Hover Button Text</label>
+              <input type="text" id="edit-service-button-text" placeholder="View Showcase / Watch Video">
+            </div>
+            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end;gap:0.6rem;">
+              <div class="toggle-row">
+                <label for="edit-service-play-badge">Show "▶ Video" Pill on Cover</label>
+                <input type="checkbox" id="edit-service-play-badge" checked>
+              </div>
+              <div class="toggle-row">
+                <label for="edit-service-visible">Visible on Website</label>
+                <input type="checkbox" id="edit-service-visible" checked>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="product-modal-footer">
           <button type="button" class="btn btn--line" id="btn-cancel-service-edit" style="padding: 0.8rem 1.8rem;">Cancel</button>
-          <button type="submit" class="btn btn--solid" style="padding: 0.8rem 2.2rem;">Save Changes</button>
+          <button type="submit" class="btn btn--solid" id="btn-save-service" style="padding: 0.8rem 2.2rem;">Save Service</button>
         </div>
       </form>
     </div>
@@ -664,7 +1397,7 @@
 
   <!-- GALLERY EDIT MODAL -->
   <div class="product-modal" id="gallery-edit-modal">
-    <div class="product-modal-box" style="max-width: 500px;">
+    <div class="product-modal-box" style="max-width: 580px;">
       <div class="checkout-box__head">
         <h3 class="serif-font" style="font-size: 1.4rem;">Edit Gallery Media</h3>
         <button class="icon-btn" id="gallery-modal-close" aria-label="Close editor">
@@ -674,60 +1407,88 @@
         </button>
       </div>
 
-      <form class="product-modal-form" id="gallery-modal-form" style="grid-template-columns: 1fr; padding: 2rem;">
+      <form class="product-modal-form" id="gallery-modal-form">
         <input type="hidden" id="edit-gal-id">
-        
-        <div class="form-group">
-          <label for="edit-gal-title">Media Title</label>
-          <input type="text" id="edit-gal-title" required>
+
+        <div class="modal-two-col">
+          <div class="form-group">
+            <label for="edit-gal-title">Media Title</label>
+            <input type="text" id="edit-gal-title" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-gal-tag">Section Tag (optional)</label>
+            <input type="text" id="edit-gal-tag" placeholder="e.g. Editorial, Bridal">
+          </div>
         </div>
 
         <div class="form-group">
-          <label for="edit-gal-tag">Section Tag (e.g. Editorial, Bridal)</label>
-          <input type="text" id="edit-gal-tag" placeholder="e.g. Editorial, Bridal (optional)">
-        </div>
-
-        <div class="form-group">
-          <label for="edit-gal-type">Media Type</label>
-          <select id="edit-gal-type" class="order-actions-select" style="width: 100%; padding: 0.9rem;">
-            <option value="image">Image (jpg/png link)</option>
-            <option value="video">Video (mp4/video link)</option>
+          <label for="edit-gal-type">On-Click Media Type</label>
+          <select id="edit-gal-type" class="order-actions-select" style="width: 100%; padding: 0.85rem;">
+            <option value="image">Image (opens photo on click)</option>
+            <option value="video">Video (plays video on click)</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label for="edit-gal-url">Direct Media URL (The image/video source)</label>
-          <div style="display: flex; gap: 1rem; align-items: center;">
-            <input type="text" id="edit-gal-url" required style="flex: 1;">
-            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
-              Browse...
-              <input type="file" class="file-uploader-input" data-target="edit-gal-url" style="display: none;" accept="image/*,video/*">
-            </label>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="edit-gal-thumb">Thumbnail Cover Image URL</label>
-          <div style="display: flex; gap: 1rem; align-items: center;">
-            <input type="text" id="edit-gal-thumb" style="flex: 1;" placeholder="Leave blank to use same as media URL">
-            <label class="btn btn--line" style="padding: 0.8rem 1.5rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+          <label for="edit-gal-thumb">Exterior Cover Picture (shown in grid)</label>
+          <div class="media-row">
+            <input type="text" id="edit-gal-thumb" style="flex: 1;" placeholder="Leave blank to use same as click media">
+            <label class="btn btn--line" style="padding: 0.75rem 1.1rem; font-size: 0.75rem; cursor: pointer; margin-bottom: 0;">
               Browse...
               <input type="file" class="file-uploader-input" data-target="edit-gal-thumb" style="display: none;" accept="image/*">
             </label>
+            <button type="button" class="btn btn--line open-library-btn" data-target="edit-gal-thumb" style="padding: 0.75rem 0.9rem; font-size: 0.75rem;">Library</button>
           </div>
+          <div class="media-preview-box" id="preview-edit-gal-thumb"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-gal-url">On-Click Media URL (Photo or Video played when clicked)</label>
+          <div class="media-row">
+            <input type="text" id="edit-gal-url" required style="flex: 1;" placeholder="Upload photo or video">
+            <label class="btn btn--line" style="padding: 0.75rem 1.1rem; font-size: 0.75rem; cursor: pointer; margin-bottom: 0;">
+              Browse...
+              <input type="file" class="file-uploader-input" data-target="edit-gal-url" data-type-target="edit-gal-type" style="display: none;" accept="image/*,video/*">
+            </label>
+            <button type="button" class="btn btn--line open-library-btn" data-target="edit-gal-url" style="padding: 0.75rem 0.9rem; font-size: 0.75rem;">Library</button>
+          </div>
+          <div class="media-preview-box" id="preview-edit-gal-url"></div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="edit-gal-visible">Visible on Website</label>
+          <input type="checkbox" id="edit-gal-visible" checked>
         </div>
 
         <div class="product-modal-footer">
           <button type="button" class="btn btn--line" id="btn-cancel-gal-edit" style="padding: 0.8rem 1.8rem;">Cancel</button>
-          <button type="submit" class="btn btn--solid" style="padding: 0.8rem 2.2rem;">Save Media</button>
+          <button type="submit" class="btn btn--solid" id="btn-save-gal" style="padding: 0.8rem 2.2rem;">Save Media</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MEDIA LIBRARY PICKER MODAL -->
+  <div class="product-modal" id="media-library-modal">
+    <div class="product-modal-box" style="max-width: 760px;">
+      <div class="checkout-box__head">
+        <h3 class="serif-font" style="font-size: 1.4rem;">Saved Database Media Library</h3>
+        <button class="icon-btn" id="media-library-close" aria-label="Close library">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="media-library-body" class="media-lib-grid">
+        <div style="grid-column:1/-1;text-align:center;padding:2rem;opacity:0.6;">Loading media library...</div>
+      </div>
     </div>
   </div>
 
   <!-- TOAST CONTAINER -->
   <div class="toast-container" id="toast-container"></div>
 
+  <script src="js/fonts.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 </html>

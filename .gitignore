@@ -1,5 +1,8 @@
 node_modules/
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
+public/uploads/
 public/test-screenshot.png
 .env

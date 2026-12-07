@@ -16,8 +16,14 @@
   --blur: blur(12px);
   /* Light mode: Gold to Deep Charcoal */
   --title-gradient: linear-gradient(135deg, #c59728 0%, #1e1b18 100%);
-  /* Site font — overridden by JS when admin changes it */
+  /* Site fonts & layout choices — overridden by JS when admin changes them */
   --site-font-family: 'Inter', sans-serif;
+  --heading-font-family: 'Bodoni Moda', serif;
+  --accent-font-family: 'Cormorant Garamond', serif;
+  --services-columns: repeat(auto-fill, minmax(280px, 1fr));
+  --services-aspect: 1 / 1;
+  --services-fit: cover;
+  --card-radius: 4px;
 }
 
 /* Dark Mode Variables */
@@ -54,7 +60,7 @@ body {
 
 /* --- TYPOGRAPHY --- */
 h1, h2, h3, .serif-font {
-  font-family: var(--site-font-family, 'Bodoni Moda', serif);
+  font-family: var(--heading-font-family, var(--site-font-family, 'Bodoni Moda', serif));
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -65,7 +71,7 @@ p {
 }
 
 em {
-  font-family: var(--site-font-family, 'Cormorant Garamond', serif);
+  font-family: var(--accent-font-family, var(--heading-font-family, var(--site-font-family, 'Cormorant Garamond', serif)));
   font-style: italic;
   font-weight: 400;
 }
@@ -83,7 +89,7 @@ em {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--accent-font-family, var(--site-font-family, 'Cormorant Garamond', serif));
   font-style: italic;
   font-size: 0.95rem;
   text-transform: uppercase;
@@ -143,7 +149,7 @@ header.nav:not(.scrolled) .logo span {
 }
 
 .logo {
-  font-family: 'Bodoni Moda', serif;
+  font-family: var(--heading-font-family, var(--site-font-family, 'Bodoni Moda', serif));
   font-size: 1.5rem;
   letter-spacing: 0.05em;
   text-decoration: none;
@@ -395,7 +401,7 @@ header.nav:not(.scrolled) .logo span {
   display: flex;
   justify-content: space-between;
   margin-top: 1rem;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--accent-font-family, var(--site-font-family, 'Cormorant Garamond', serif));
   font-size: 1.05rem;
   color: hsla(var(--text-color), 0.6);
 }
@@ -434,8 +440,14 @@ header.nav:not(.scrolled) .logo span {
 /* The Premium Product Grid */
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: var(--services-columns, repeat(auto-fill, minmax(280px, 1fr)));
   gap: 3rem 2rem;
+}
+
+@media (max-width: 960px) {
+  .products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
 }
 
 /* FANCY PRODUCT CARD */
@@ -444,13 +456,14 @@ header.nav:not(.scrolled) .logo span {
   flex-direction: column;
   background-color: hsl(var(--card-bg));
   border: 1px solid hsla(var(--border-color), 0.5);
-  border-radius: 4px;
+  border-radius: var(--card-radius, 4px);
   overflow: hidden;
   position: relative;
   box-shadow: var(--shadow);
   transform-style: preserve-3d;
   transform: perspective(1000px);
   transition: transform 0.5s var(--transition-bezier), border-color 0.5s var(--transition-bezier), box-shadow 0.5s var(--transition-bezier);
+  cursor: pointer;
 }
 
 .product-card:hover {
@@ -460,7 +473,7 @@ header.nav:not(.scrolled) .logo span {
 
 .product-card__images {
   position: relative;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: var(--services-aspect, 1 / 1);
   overflow: hidden;
   background: #eae8e4;
 }
@@ -468,12 +481,59 @@ header.nav:not(.scrolled) .logo span {
 .product-card__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: var(--services-fit, cover);
   transition: transform 0.8s var(--transition-bezier), opacity 0.8s var(--transition-bezier);
   image-rendering: high-quality;
   image-rendering: -webkit-optimize-contrast;
   will-change: transform;
   backface-visibility: hidden;
+}
+
+.service-play-pill {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(12, 11, 10, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid hsla(var(--primary-color), 0.5);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: transform 0.3s, background 0.3s;
+}
+
+.product-card:hover .service-play-pill {
+  transform: scale(1.06);
+  background: hsl(var(--primary-color));
+  color: #111;
+}
+
+.service-custom-badge {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  z-index: 4;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  background: rgba(12, 11, 10, 0.75);
+  backdrop-filter: blur(8px);
+  color: hsl(var(--primary-color));
+  border: 1px solid hsla(var(--primary-color), 0.4);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .product-card__img--secondary {
@@ -551,7 +611,7 @@ header.nav:not(.scrolled) .logo span {
 }
 
 .product-card__tagline {
-  font-family: 'Bodoni Moda', serif;
+  font-family: var(--heading-font-family, var(--site-font-family, 'Bodoni Moda', serif));
   font-weight: 600;
   font-style: normal;
   font-size: 0.9rem;
@@ -1091,7 +1151,7 @@ header.nav:not(.scrolled) .logo span {
 }
 
 .gallery-card__title {
-  font-family: 'Bodoni Moda', serif;
+  font-family: var(--heading-font-family, var(--site-font-family, 'Bodoni Moda', serif));
   font-size: 1.2rem;
   margin-bottom: 0.25rem;
 }
@@ -1231,7 +1291,7 @@ input, select, textarea {
   border-radius: 4px !important;
   background-color: hsl(var(--card-bg)) !important;
   border: 1px solid hsla(var(--border-color), 0.5) !important;
-  font-family: 'Inter', sans-serif !important;
+  font-family: var(--site-font-family, 'Inter', sans-serif) !important;
   font-size: 0.9rem !important;
   color: hsl(var(--text-color)) !important;
   padding: 0.9rem 1.2rem !important;

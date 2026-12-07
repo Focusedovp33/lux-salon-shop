@@ -1,13 +1,34 @@
-/* --- ATELIER GABY OPERATIONS CONTROLLER --- */
+/* --- SALON GABY OPERATIONS CONTROLLER --- */
 
 let adminPasscode = '';
 let servicesCatalog = [];
+let galleryMediaItems = [];
+let dashboardInitialized = false;
+let activeUploadsCount = 0;
+let cmsCache = {};
+let activeLibraryTargetInputId = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   initUnlockCheck();
 });
 
-// 1. UNLOCK PANEL CHECK
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function isVideoUrl(url) {
+  if (!url) return false;
+  const videoExtensions = ['.mp4', '.m4v', '.webm', '.ogg', '.mov', '.avi', '.mkv'];
+  const lowercaseUrl = url.toLowerCase();
+  return videoExtensions.some(ext => lowercaseUrl.includes(ext));
+}
+
+// ─── 1. UNLOCK PANEL CHECK ─────────────────────────────────────────────────
+
 function initUnlockCheck() {
   const unlockForm = document.getElementById('unlock-form');
   const passkeyInput = document.getElementById('passkey');
@@ -26,11 +47,11 @@ function initUnlockCheck() {
   unlockForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const key = passkeyInput.value;
-    
+
     if (key === 'gaby123') {
       adminPasscode = key;
       sessionStorage.setItem('admin_passkey', key);
-      
+
       lockView.style.opacity = '0';
       setTimeout(() => {
         lockView.style.display = 'none';
@@ -40,7 +61,7 @@ function initUnlockCheck() {
           dashboardView.style.opacity = '1';
           dashboardView.style.transition = 'opacity 0.6s ease';
         }, 50);
-        
+
         initDashboardPanel();
       }, 400);
       showToast('Dashboard Access Authorized.');
@@ -57,7 +78,7 @@ function initUnlockCheck() {
   lockBtn.addEventListener('click', () => {
     sessionStorage.removeItem('admin_passkey');
     adminPasscode = '';
-    
+
     dashboardView.style.display = 'none';
     lockView.style.display = 'flex';
     lockView.style.opacity = '1';
@@ -66,29 +87,35 @@ function initUnlockCheck() {
   });
 }
 
-// 2. INITIALIZE DASHBOARD PANEL
-function initDashboardPanel() {
-  initTabs();
+// ─── 2. INITIALIZE DASHBOARD PANEL ─────────────────────────────────────────
+
+async function initDashboardPanel() {
+  if (!dashboardInitialized) {
+    dashboardInitialized = true;
+    initTabs();
+    initServiceModal();
+    initGalleryModal();
+    initFileUploaders();
+    initMediaLibraryModal();
+    initCmsFormListeners();
+
+    document.getElementById('add-service-btn')?.addEventListener('click', () => {
+      openServiceModal(null);
+    });
+    document.getElementById('add-gallery-item-btn')?.addEventListener('click', () => {
+      openGalleryModal(null);
+    });
+  }
+
   loadServices();
-  loadCmsForm();
-  initServiceModal();
+  await loadCmsDataIntoDashboard();
   loadGallery();
-  initGalleryModal();
-  initFileUploaders();
   initFontPicker();
-
-  // Add New Service button
-  document.getElementById('add-service-btn')?.addEventListener('click', () => {
-    openServiceModal(null); // null = add mode
-  });
-
-  // Add New Gallery Item button
-  document.getElementById('add-gallery-item-btn')?.addEventListener('click', () => {
-    openGalleryModal(null); // null = add mode
-  });
+  initDesignTab();
 }
 
-// 3. TABS SWITCHING
+// ─── 3. TABS SWITCHING ─────────────────────────────────────────────────────
+
 function initTabs() {
   const tabs = document.querySelectorAll('.dashboard-tab-btn');
   const panels = document.querySelectorAll('.tab-content-panel');
@@ -96,30 +123,61 @@ function initTabs() {
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const target = tab.dataset.target;
-
       tabs.forEach(t => t.classList.remove('active'));
       panels.forEach(p => p.classList.remove('active'));
-
       tab.classList.add('active');
-      document.getElementById(target).classList.add('active');
+      document.getElementById(target)?.classList.add('active');
     });
   });
 }
 
-// Helper to check if URL represents video media
-function isVideoUrl(url) {
-  if (!url) return false;
-  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
-  const lowercaseUrl = url.toLowerCase();
-  return videoExtensions.some(ext => lowercaseUrl.includes(ext) || lowercaseUrl.endsWith(ext));
+// ─── LIVE MEDIA PREVIEW HELPER ─────────────────────────────────────────────
+
+function renderFieldPreview(inputId) {
+  const inputEl = document.getElementById(inputId);
+  const previewEl = document.getElementById(`preview-${inputId}`);
+  if (!inputEl || !previewEl) return;
+
+  const url = (inputEl.value || '').trim();
+  if (!url) {
+    previewEl.innerHTML = '';
+    return;
+  }
+
+  if (isVideoUrl(url)) {
+    previewEl.innerHTML = `<video src="${escapeHtml(url)}" muted playsinline loop autoplay></video><span>Video attached</span>`;
+  } else {
+    previewEl.innerHTML = `<img src="${escapeHtml(url)}" alt="preview" onerror="this.style.opacity='0.3'"><span>Picture attached</span>`;
+  }
 }
 
-// 4. FETCH AND RENDER SERVICES CATALOG
+function wirePreviewInput(inputId) {
+  const el = document.getElementById(inputId);
+  if (!el || el.dataset.previewWired) return;
+  el.dataset.previewWired = '1';
+  el.addEventListener('input', () => renderFieldPreview(inputId));
+}
+
+// ─── 4. SERVICES CATALOG ───────────────────────────────────────────────────
+
+function describeClickAction(s) {
+  const action = s.click_action || 'same';
+  if (action === 'whatsapp') return 'WhatsApp Booking';
+  if (action === 'scroll_contact') return 'Scroll to Booking';
+  if (action === 'link') return 'Custom Link';
+  if (action === 'lightbox' && s.showcase_media_path) {
+    return isVideoUrl(s.showcase_media_path) || s.showcase_media_type === 'video'
+      ? 'Exterior → Plays Video'
+      : 'Exterior → Showcase Photo';
+  }
+  return s.media_type === 'video' ? 'Video Lightbox' : 'Image Lightbox';
+}
+
 async function loadServices() {
   const container = document.getElementById('services-table-body');
   if (!container) return;
   try {
-    const res = await fetch('/api/services');
+    const res = await fetch('/api/services', { cache: 'no-store' });
     if (!res.ok) throw new Error('API failed');
     servicesCatalog = await res.json();
 
@@ -128,48 +186,92 @@ async function loadServices() {
       container.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:hsla(var(--text-color),0.5);">No services yet. Click "+ Add New Service" to start.</td></tr>`;
       return;
     }
-    servicesCatalog.forEach(s => {
+
+    servicesCatalog.forEach((s, idx) => {
       const mediaHtml = s.media_path
         ? (isVideoUrl(s.media_path)
-          ? `<video src="${s.media_path}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
-          : `<img src="${s.media_path}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`)
+          ? `<video src="${escapeHtml(s.media_path)}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
+          : `<img src="${escapeHtml(s.media_path)}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`)
         : `<div style="width:80px;height:50px;border-radius:4px;background:hsla(var(--border-color),0.3);display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:hsla(var(--text-color),0.4);">No media</div>`;
+
+      const hiddenTag = s.is_visible === 0
+        ? `<span class="status-badge status-badge--cancelled" style="margin-left:0.4rem;font-size:0.65rem;">Hidden</span>`
+        : '';
+
+      const badgeTag = s.badge_text
+        ? `<span class="status-badge" style="background:hsla(var(--primary-color),0.15);color:hsl(var(--primary-color));margin-left:0.4rem;font-size:0.65rem;">${escapeHtml(s.badge_text)}</span>`
+        : '';
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong>#${s.id}</strong></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:0.35rem;">
+            <strong>#${idx + 1}</strong>
+            <button type="button" class="inventory-save-btn move-svc-btn" data-id="${s.id}" data-dir="-1" title="Move Up" style="padding:0.2rem 0.45rem;" ${idx === 0 ? 'disabled style="opacity:0.3;padding:0.2rem 0.45rem;"' : ''}>▲</button>
+            <button type="button" class="inventory-save-btn move-svc-btn" data-id="${s.id}" data-dir="1" title="Move Down" style="padding:0.2rem 0.45rem;" ${idx === servicesCatalog.length - 1 ? 'disabled style="opacity:0.3;padding:0.2rem 0.45rem;"' : ''}>▼</button>
+          </div>
+        </td>
         <td>
           <div style="display:flex;align-items:center;gap:1rem;">
             ${mediaHtml}
-            <strong>${s.name}</strong>
+            <div>
+              <strong>${escapeHtml(s.name)}</strong>${badgeTag}${hiddenTag}
+            </div>
           </div>
         </td>
-        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.description}</td>
+        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.description)}</td>
         <td>
-          <span class="status-badge status-badge--${s.media_type === 'video' ? 'pending' : 'completed'}">
-            ${s.media_type || 'image'}
+          <span class="status-badge status-badge--${(s.showcase_media_type === 'video' || isVideoUrl(s.showcase_media_path) || s.media_type === 'video') ? 'pending' : 'completed'}">
+            ${escapeHtml(describeClickAction(s))}
           </span>
         </td>
-        <td style="display:flex;gap:0.5rem;">
-          <button class="inventory-save-btn edit-service-btn" data-id="${s.id}">Edit</button>
-          <button class="inventory-save-btn delete-service-btn" data-id="${s.id}"
-            style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
+        <td>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="button" class="inventory-save-btn edit-service-btn" data-id="${s.id}">Edit</button>
+            <button type="button" class="inventory-save-btn delete-service-btn" data-id="${s.id}"
+              style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
+          </div>
         </td>
       `;
       container.appendChild(tr);
     });
 
+    container.querySelectorAll('.move-svc-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = parseInt(btn.dataset.id, 10);
+        const dir = parseInt(btn.dataset.dir, 10);
+        const idx = servicesCatalog.findIndex(s => s.id === id);
+        const targetIdx = idx + dir;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= servicesCatalog.length) return;
+        const reordered = [...servicesCatalog];
+        const [moved] = reordered.splice(idx, 1);
+        reordered.splice(targetIdx, 0, moved);
+        try {
+          const r = await fetch('/api/admin/services/reorder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+            body: JSON.stringify({ orderedIds: reordered.map(x => x.id) })
+          });
+          if (!r.ok) throw new Error('Reorder failed');
+          showToast('Service order updated!');
+          loadServices();
+        } catch (err) {
+          showToast('Failed to reorder services.');
+        }
+      });
+    });
+
     container.querySelectorAll('.edit-service-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const id = parseInt(e.target.dataset.id);
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id, 10);
         const service = servicesCatalog.find(s => s.id === id);
         if (service) openServiceModal(service);
       });
     });
 
     container.querySelectorAll('.delete-service-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        const id = e.target.dataset.id;
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
         if (!confirm(`Delete service #${id}? This cannot be undone.`)) return;
         try {
           const res = await fetch(`/api/admin/services/${id}`, {
@@ -191,12 +293,28 @@ async function loadServices() {
   }
 }
 
-// 5. SERVICE MODAL CONFIG & SAVE
+// ─── 5. SERVICE MODAL CONFIG & SAVE ────────────────────────────────────────
+
+function syncServiceModalConditionalFields() {
+  const action = document.getElementById('edit-service-click-action')?.value || 'same';
+  const showcaseGroup = document.getElementById('service-showcase-group');
+  const linkGroup = document.getElementById('service-custom-link-group');
+  if (showcaseGroup) showcaseGroup.style.display = action === 'lightbox' ? 'block' : 'none';
+  if (linkGroup) linkGroup.style.display = action === 'link' ? 'block' : 'none';
+}
+
 function initServiceModal() {
   const modal = document.getElementById('service-edit-modal');
   const closeBtn = document.getElementById('service-modal-close');
   const cancelBtn = document.getElementById('btn-cancel-service-edit');
   const form = document.getElementById('service-modal-form');
+  const actionSelect = document.getElementById('edit-service-click-action');
+
+  wirePreviewInput('edit-service-media-path');
+  wirePreviewInput('edit-service-hover-path');
+  wirePreviewInput('edit-service-showcase-path');
+
+  actionSelect?.addEventListener('change', syncServiceModalConditionalFields);
 
   const closeModal = () => modal.classList.remove('active');
   closeBtn.addEventListener('click', closeModal);
@@ -205,12 +323,35 @@ function initServiceModal() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (activeUploadsCount > 0) {
+      showToast('Please wait for the file upload to finish...');
+      return;
+    }
+
+    const saveBtn = document.getElementById('btn-save-service');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
     const id = document.getElementById('edit-service-id').value;
+    const mediaPath = document.getElementById('edit-service-media-path').value.trim();
+    const showcasePath = document.getElementById('edit-service-showcase-path').value.trim();
+    const mediaType = document.getElementById('edit-service-media-type').value;
+    const showcaseType = document.getElementById('edit-service-showcase-type').value;
+
     const serviceData = {
-      name: document.getElementById('edit-service-name').value,
-      description: document.getElementById('edit-service-desc').value,
-      media_type: document.getElementById('edit-service-media-type').value,
-      media_path: document.getElementById('edit-service-media-path').value
+      name: document.getElementById('edit-service-name').value.trim(),
+      description: document.getElementById('edit-service-desc').value.trim(),
+      media_type: isVideoUrl(mediaPath) ? 'video' : mediaType,
+      media_path: mediaPath,
+      hover_media_path: document.getElementById('edit-service-hover-path').value.trim(),
+      click_action: document.getElementById('edit-service-click-action').value,
+      showcase_media_path: showcasePath,
+      showcase_media_type: isVideoUrl(showcasePath) ? 'video' : showcaseType,
+      custom_link: document.getElementById('edit-service-custom-link').value.trim(),
+      button_text: document.getElementById('edit-service-button-text').value.trim() || 'View Showcase',
+      badge_text: document.getElementById('edit-service-badge').value.trim(),
+      show_play_badge: document.getElementById('edit-service-play-badge').checked ? 1 : 0,
+      is_visible: document.getElementById('edit-service-visible').checked ? 1 : 0
     };
 
     const isAdd = !id;
@@ -225,13 +366,16 @@ function initServiceModal() {
       if (!res.ok) throw new Error('Service save failed');
       const result = await res.json();
       if (result.success) {
-        showToast(isAdd ? 'New service added!' : 'Service updated!');
+        showToast(isAdd ? 'New service added & saved!' : 'Service updated & saved!');
         closeModal();
         loadServices();
       }
     } catch (err) {
       console.error(err);
       showToast('Failed to save service.');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Service';
     }
   });
 }
@@ -239,124 +383,184 @@ function initServiceModal() {
 function openServiceModal(s) {
   const modalTitle = document.querySelector('#service-edit-modal .product-modal-box h3');
   document.getElementById('edit-service-id').value = s ? s.id : '';
-  document.getElementById('edit-service-name').value = s ? s.name : '';
-  document.getElementById('edit-service-desc').value = s ? s.description : '';
+  document.getElementById('edit-service-name').value = s ? (s.name || '') : '';
+  document.getElementById('edit-service-desc').value = s ? (s.description || '') : '';
+  document.getElementById('edit-service-badge').value = s ? (s.badge_text || '') : '';
   document.getElementById('edit-service-media-type').value = s ? (s.media_type || 'image') : 'image';
   document.getElementById('edit-service-media-path').value = s ? (s.media_path || '') : '';
+  document.getElementById('edit-service-hover-path').value = s ? (s.hover_media_path || '') : '';
+
+  const defaultAction = s
+    ? (s.click_action || (s.showcase_media_path ? 'lightbox' : 'same'))
+    : 'lightbox';
+  document.getElementById('edit-service-click-action').value = defaultAction;
+  document.getElementById('edit-service-showcase-type').value = s ? (s.showcase_media_type || 'video') : 'video';
+  document.getElementById('edit-service-showcase-path').value = s ? (s.showcase_media_path || '') : '';
+  document.getElementById('edit-service-custom-link').value = s ? (s.custom_link || '') : '';
+  document.getElementById('edit-service-button-text').value = s ? (s.button_text || 'View Showcase') : 'View Showcase';
+  document.getElementById('edit-service-play-badge').checked = s ? (s.show_play_badge !== 0) : true;
+  document.getElementById('edit-service-visible').checked = s ? (s.is_visible !== 0) : true;
+
+  syncServiceModalConditionalFields();
+  renderFieldPreview('edit-service-media-path');
+  renderFieldPreview('edit-service-hover-path');
+  renderFieldPreview('edit-service-showcase-path');
+
   if (modalTitle) modalTitle.textContent = s ? `Edit: ${s.name}` : 'Add New Service';
   document.getElementById('service-edit-modal').classList.add('active');
 }
 
-// 6. CMS FORM COPY EDITOR (Binds all Gaby configuration copy and media inserts)
-async function loadCmsForm() {
+// ─── 6. CMS FORM COPY EDITOR (ALL SITE CONTENT) ────────────────────────────
+
+const CMS_FIELDS = [
+  'site_page_title', 'site_meta_desc', 'logo_text',
+  'nav_link_about', 'nav_link_services', 'nav_link_hours', 'nav_link_contact', 'nav_link_book', 'nav_link_dashboard',
+  'hero_eyebrow', 'hero_title', 'hero_desc', 'hero_btn1', 'hero_btn2',
+  'hero_caption_left', 'hero_caption_right', 'hero_image_url', 'hero_feature_url',
+  'intro_eyebrow', 'intro_title', 'intro_desc1', 'intro_desc2',
+  'intro_bridal_badge', 'intro_bridal_photo', 'intro_bridal_click_media',
+  'intro_certificates_badge', 'intro_certificates_photo', 'intro_certificates_click_media',
+  'services_eyebrow', 'services_title', 'services_desc',
+  'gallery_eyebrow', 'gallery_title', 'gallery_desc',
+  'hours_eyebrow', 'hours_title', 'hours_desc',
+  'hours_summer_eyebrow', 'hours_summer_bg', 'hours_summer_icon', 'hours_summer_title',
+  'hours_summer_line1', 'hours_summer_line2', 'hours_summer_line3',
+  'hours_winter_eyebrow', 'hours_winter_bg', 'hours_winter_icon', 'hours_winter_title',
+  'hours_winter_line1', 'hours_winter_line2', 'hours_winter_line3',
+  'contact_eyebrow', 'contact_section_title', 'contact_section_desc',
+  'address_title', 'address_label1', 'address_line1', 'address_label2', 'address_line2', 'address_label3', 'address_line3',
+  'address_map_btn', 'address_map_link',
+  'contact_title', 'contact_label_phone', 'contact_phone',
+  'contact_label_whatsapp', 'contact_whatsapp',
+  'contact_label_email', 'contact_email',
+  'credentials_label_instagram', 'credentials_instagram',
+  'credentials_label_facebook', 'credentials_facebook',
+  'res_stat1_num', 'res_stat1_suffix', 'res_stat1_label',
+  'res_stat2_num', 'res_stat2_suffix', 'res_stat2_label',
+  'res_stat3_num', 'res_stat3_suffix', 'res_stat3_label',
+  'res_eyebrow', 'res_title', 'res_desc', 'res_btn_whatsapp', 'res_btn_phone',
+  'footer_desc', 'footer_col1_title', 'footer_col2_title',
+  'footer_address', 'footer_phone', 'footer_email', 'footer_copyright', 'footer_partner_badge'
+];
+
+const CMS_MEDIA_PREVIEW_IDS = [
+  'input-hero_image_url',
+  'input-hero_feature_url',
+  'input-intro_bridal_photo',
+  'input-intro_bridal_click_media',
+  'input-intro_certificates_photo',
+  'input-intro_certificates_click_media'
+];
+
+function setUnsavedState(unsaved) {
+  const badge = document.getElementById('cms-unsaved-badge');
+  if (!badge) return;
+  if (unsaved) {
+    badge.textContent = '● Unsaved edits — click Publish to save';
+    badge.style.color = '#d4af37';
+  } else {
+    badge.textContent = '✓ All changes saved to database';
+    badge.style.color = '#4caf50';
+  }
+}
+
+function initCmsFormListeners() {
   const form = document.getElementById('cms-editor-form');
+  if (!form) return;
+
+  CMS_MEDIA_PREVIEW_IDS.forEach(wirePreviewInput);
+
+  form.addEventListener('input', () => setUnsavedState(true));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (activeUploadsCount > 0) {
+      showToast('Please wait for file upload to finish before publishing.');
+      return;
+    }
+
+    const submitBtns = form.querySelectorAll('button[type="submit"]');
+    submitBtns.forEach(b => { b.textContent = 'Publishing...'; b.disabled = true; });
+
+    const updates = {};
+    CMS_FIELDS.forEach(f => {
+      const input = document.getElementById(`input-${f}`);
+      if (input) updates[f] = input.value;
+    });
+
+    try {
+      const postRes = await fetch('/api/content', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-access-key': adminPasscode
+        },
+        body: JSON.stringify(updates)
+      });
+
+      if (!postRes.ok) throw new Error('CMS save failed');
+      Object.assign(cmsCache, updates);
+      setUnsavedState(false);
+      showToast('All storefront changes saved & published live!');
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to save storefront settings.');
+    } finally {
+      submitBtns.forEach(b => { b.textContent = 'Publish Storefront Changes'; b.disabled = false; });
+    }
+  });
+}
+
+async function loadCmsDataIntoDashboard() {
   try {
-    const res = await fetch('/api/content');
+    const res = await fetch('/api/content', { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to load content');
     const content = await res.json();
+    cmsCache = content || {};
 
-    // List of CMS keys to look for and bind
-    const fields = [
-      'logo_text', 'hero_title', 'hero_desc', 'hero_image_url', 'hero_feature_url',
-      'intro_title', 'intro_desc1', 'intro_desc2', 'intro_bridal_photo', 'intro_certificates_photo',
-      'hours_summer_title', 'hours_summer_line1', 'hours_summer_line2', 'hours_summer_line3',
-      'hours_winter_title', 'hours_winter_line1', 'hours_winter_line2', 'hours_winter_line3',
-      'address_title', 'address_line1', 'address_line2', 'address_line3', 'address_map_link',
-      'credentials_title', 'credentials_instagram', 'credentials_facebook',
-      'contact_title', 'contact_phone', 'contact_whatsapp', 'contact_email',
-      'footer_desc', 'footer_address', 'footer_phone', 'footer_email',
-      'site_font'
-    ];
-
-    fields.forEach(key => {
+    CMS_FIELDS.forEach(key => {
       const input = document.getElementById(`input-${key}`);
-      if (input && content[key] !== undefined) {
+      if (input && content[key] !== undefined && content[key] !== null) {
         input.value = content[key];
       }
     });
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const saveBtn = form.querySelector('button[type="submit"]');
-      saveBtn.textContent = 'Publishing...';
-      saveBtn.disabled = true;
-
-      const updates = {};
-      fields.forEach(f => {
-        const input = document.getElementById(`input-${f}`);
-        if (input) {
-          updates[f] = input.value;
-        }
-      });
-
-      try {
-        const postRes = await fetch('/api/content', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-access-key': adminPasscode
-          },
-          body: JSON.stringify(updates)
-        });
-
-        if (!postRes.ok) throw new Error('CMS save failed');
-        
-        showToast('Storefront updated successfully! Refresh your home page to see changes.');
-      } catch (err) {
-        console.error(err);
-        showToast('Failed to save storefront settings.');
-      } finally {
-        saveBtn.textContent = 'Publish Storefront Changes';
-        saveBtn.disabled = false;
-      }
-    });
-
+    CMS_MEDIA_PREVIEW_IDS.forEach(renderFieldPreview);
+    setUnsavedState(false);
   } catch (error) {
     console.error('Error loading CMS copy details:', error);
     showToast('Failed to load site copy data.');
   }
 }
 
-// 7. FORMAT TIMINGS
-function formatDate(dateStr) {
-  const date = new Date(dateStr);
-  if (isNaN(date)) return dateStr;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+// ─── 7. TOAST SYSTEM ───────────────────────────────────────────────────────
 
-function formatDateTime(dateTimeStr) {
-  const date = new Date(dateTimeStr);
-  if (isNaN(date)) return dateTimeStr;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-// 8. TOAST SYSTEM
 function showToast(message) {
   const container = document.getElementById('toast-container');
+  if (!container) return;
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.innerHTML = `
     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
-    <span>${message}</span>
+    <span>${escapeHtml(message)}</span>
   `;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.classList.add('fade-out');
     toast.addEventListener('transitionend', () => toast.remove());
-  }, 2500);
+  }, 2800);
 }
 
-// 9. GALLERY MEDIA CONTROLS
-let galleryMediaItems = [];
+// ─── 8. GALLERY MEDIA CONTROLS ─────────────────────────────────────────────
 
 async function loadGallery() {
   const container = document.getElementById('gallery-table-body');
   if (!container) return;
   try {
-    const res = await fetch('/api/gallery');
+    const res = await fetch('/api/gallery', { cache: 'no-store' });
     if (!res.ok) throw new Error('API failed');
     galleryMediaItems = await res.json();
 
@@ -365,37 +569,45 @@ async function loadGallery() {
       container.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:hsla(var(--text-color),0.5);">Gallery is empty. Click "+ Add New Media Item" to upload your first photo or video.</td></tr>`;
       return;
     }
+
     galleryMediaItems.forEach(item => {
-      const mediaHtml = item.type === 'video'
-        ? `<video src="${item.url}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
-        : `<img src="${item.thumb || item.url}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`;
+      const thumbUrl = item.thumb || item.url;
+      const mediaHtml = isVideoUrl(thumbUrl)
+        ? `<video src="${escapeHtml(thumbUrl)}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" muted></video>`
+        : `<img src="${escapeHtml(thumbUrl)}" style="width:80px;height:50px;object-fit:cover;border-radius:4px;" loading="lazy">`;
+
+      const hiddenTag = item.is_visible === 0
+        ? `<span class="status-badge status-badge--cancelled" style="margin-left:0.4rem;font-size:0.65rem;">Hidden</span>`
+        : '';
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${mediaHtml}</td>
-        <td><strong>${item.title}</strong></td>
-        <td><span class="status-badge" style="background:hsla(var(--primary-color),0.1);color:hsl(var(--primary-color));font-size:0.75rem;">${item.tag || '—'}</span></td>
-        <td><span class="status-badge status-badge--${item.type === 'video' ? 'pending' : 'completed'}">${item.type}</span></td>
-        <td style="display:flex;gap:0.5rem;">
-          <button class="inventory-save-btn edit-gallery-btn" data-id="${item.id}">Edit</button>
-          <button class="inventory-save-btn delete-gallery-btn" data-id="${item.id}"
-            style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
+        <td><strong>${escapeHtml(item.title)}</strong>${hiddenTag}</td>
+        <td><span class="status-badge" style="background:hsla(var(--primary-color),0.1);color:hsl(var(--primary-color));font-size:0.75rem;">${escapeHtml(item.tag || '—')}</span></td>
+        <td><span class="status-badge status-badge--${item.type === 'video' ? 'pending' : 'completed'}">${escapeHtml(item.type)}</span></td>
+        <td>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="button" class="inventory-save-btn edit-gallery-btn" data-id="${item.id}">Edit</button>
+            <button type="button" class="inventory-save-btn delete-gallery-btn" data-id="${item.id}"
+              style="background:hsla(0,62%,50%,0.1);color:hsl(0,62%,50%);border-color:hsla(0,62%,50%,0.3);">Delete</button>
+          </div>
         </td>
       `;
       container.appendChild(tr);
     });
 
     container.querySelectorAll('.edit-gallery-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const id = parseInt(e.target.dataset.id);
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id, 10);
         const item = galleryMediaItems.find(g => g.id === id);
         if (item) openGalleryModal(item);
       });
     });
 
     container.querySelectorAll('.delete-gallery-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        const id = e.target.dataset.id;
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
         if (!confirm('Delete this gallery item? This cannot be undone.')) return;
         try {
           const res = await fetch(`/api/admin/gallery/${id}`, {
@@ -423,6 +635,9 @@ function initGalleryModal() {
   const cancelBtn = document.getElementById('btn-cancel-gal-edit');
   const form = document.getElementById('gallery-modal-form');
 
+  wirePreviewInput('edit-gal-thumb');
+  wirePreviewInput('edit-gal-url');
+
   const closeModal = () => modal.classList.remove('active');
   closeBtn.addEventListener('click', closeModal);
   cancelBtn.addEventListener('click', closeModal);
@@ -430,13 +645,26 @@ function initGalleryModal() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (activeUploadsCount > 0) {
+      showToast('Please wait for the file upload to finish...');
+      return;
+    }
+
+    const saveBtn = document.getElementById('btn-save-gal');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
     const id = document.getElementById('edit-gal-id').value;
+    const galUrl = document.getElementById('edit-gal-url').value.trim();
+    const galThumb = document.getElementById('edit-gal-thumb').value.trim() || galUrl;
+
     const galData = {
-      title: document.getElementById('edit-gal-title').value,
-      tag: document.getElementById('edit-gal-tag').value,
-      type: document.getElementById('edit-gal-type').value,
-      url: document.getElementById('edit-gal-url').value,
-      thumb: document.getElementById('edit-gal-thumb').value || document.getElementById('edit-gal-url').value
+      title: document.getElementById('edit-gal-title').value.trim(),
+      tag: document.getElementById('edit-gal-tag').value.trim(),
+      type: isVideoUrl(galUrl) ? 'video' : document.getElementById('edit-gal-type').value,
+      url: galUrl,
+      thumb: galThumb,
+      is_visible: document.getElementById('edit-gal-visible').checked ? 1 : 0
     };
 
     const isAdd = !id;
@@ -451,13 +679,16 @@ function initGalleryModal() {
       if (!res.ok) throw new Error('Gallery save failed');
       const result = await res.json();
       if (result.success) {
-        showToast(isAdd ? 'Gallery item added!' : 'Gallery item updated!');
+        showToast(isAdd ? 'Gallery item added & saved!' : 'Gallery item updated & saved!');
         closeModal();
         loadGallery();
       }
     } catch (err) {
       console.error(err);
       showToast('Failed to save gallery item.');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Media';
     }
   });
 }
@@ -470,21 +701,42 @@ function openGalleryModal(item) {
   document.getElementById('edit-gal-type').value = item ? (item.type || 'image') : 'image';
   document.getElementById('edit-gal-url').value = item ? (item.url || '') : '';
   document.getElementById('edit-gal-thumb').value = item ? (item.thumb || '') : '';
+  document.getElementById('edit-gal-visible').checked = item ? (item.is_visible !== 0) : true;
+
+  renderFieldPreview('edit-gal-thumb');
+  renderFieldPreview('edit-gal-url');
+
   if (modalTitle) modalTitle.textContent = item ? `Edit: ${item.title}` : 'Add New Gallery Item';
   document.getElementById('gallery-edit-modal').classList.add('active');
 }
 
-// 10. DUAL FILE UPLOADS & MEDIA CLEARING
+// ─── 9. FILE UPLOADERS + AUTO-SAVE + PREVIEW ──────────────────────────────
+
 function initFileUploaders() {
-  // Handle click on Clear/Delete media buttons
-  document.addEventListener('click', (e) => {
-    if (e.target && e.target.classList.contains('clear-media-btn')) {
-      const targetInputId = e.target.dataset.target;
+  document.addEventListener('click', async (e) => {
+    const clearBtn = e.target.closest('.clear-media-btn');
+    if (clearBtn) {
+      const targetInputId = clearBtn.dataset.target;
       const targetTextEl = document.getElementById(targetInputId);
       if (targetTextEl) {
         targetTextEl.value = '';
-        targetTextEl.dispatchEvent(new Event('input', { bubbles: true }));
-        showToast('Image cleared! Click "Publish Storefront Changes" to save.');
+        renderFieldPreview(targetInputId);
+
+        const cmsKey = targetInputId.replace(/^input-/, '');
+        if (targetInputId.startsWith('input-') && CMS_FIELDS.includes(cmsKey)) {
+          try {
+            await fetch('/api/content', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+              body: JSON.stringify({ [cmsKey]: '' })
+            });
+            showToast('Media cleared & saved to database.');
+          } catch {
+            showToast('Cleared — click Publish to save.');
+          }
+        } else {
+          showToast('Media cleared! Click Save to confirm.');
+        }
       }
     }
   });
@@ -493,6 +745,7 @@ function initFileUploaders() {
     if (e.target && e.target.classList.contains('file-uploader-input')) {
       const fileInput = e.target;
       const targetInputId = fileInput.dataset.target;
+      const typeTargetId = fileInput.dataset.typeTarget;
       const file = fileInput.files[0];
       if (!file) return;
 
@@ -501,9 +754,10 @@ function initFileUploaders() {
 
       const labelEl = fileInput.parentElement;
       const originalText = labelEl.childNodes[0].textContent;
-      labelEl.childNodes[0].textContent = "Uploading...";
+      labelEl.childNodes[0].textContent = 'Uploading...';
       labelEl.style.pointerEvents = 'none';
       labelEl.style.opacity = '0.7';
+      activeUploadsCount++;
 
       const formData = new FormData();
       formData.append('file', file);
@@ -511,42 +765,48 @@ function initFileUploaders() {
       try {
         const res = await fetch('/api/admin/upload', {
           method: 'POST',
-          headers: {
-            'x-access-key': adminPasscode
-          },
+          headers: { 'x-access-key': adminPasscode },
           body: formData
         });
 
-        if (!res.ok) throw new Error('File upload failed');
         const data = await res.json();
+        if (!res.ok || !data.success || !data.url) {
+          throw new Error(data.error || 'File upload failed');
+        }
 
-        if (data.success && data.url) {
-          targetTextEl.value = data.url;
-          targetTextEl.dispatchEvent(new Event('input', { bubbles: true }));
-          showToast('Media file uploaded successfully!');
+        targetTextEl.value = data.url;
+        renderFieldPreview(targetInputId);
 
-          // Auto-save CMS image fields immediately after upload — no manual Publish needed
-          const cmsFastSaveKeys = [
-            'hero_image_url', 'hero_feature_url',
-            'intro_bridal_photo', 'intro_certificates_photo'
-          ];
-          if (cmsFastSaveKeys.includes(targetInputId.replace('input-', ''))) {
-            try {
-              await fetch('/api/content', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
-                body: JSON.stringify({ [targetInputId.replace('input-', '')]: data.url })
-              });
-              showToast('Image uploaded & saved to database!');
-            } catch (saveErr) {
-              showToast('Image uploaded — click Publish to save.');
-            }
+        if (typeTargetId) {
+          const typeEl = document.getElementById(typeTargetId);
+          if (typeEl) {
+            typeEl.value = data.mediaType === 'video' ? 'video' : 'image';
           }
+        }
+
+        // Auto-save CMS media fields immediately to DB
+        const cmsKey = targetInputId.replace(/^input-/, '');
+        if (targetInputId.startsWith('input-') && CMS_FIELDS.includes(cmsKey)) {
+          try {
+            const saveRes = await fetch('/api/content', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+              body: JSON.stringify({ [cmsKey]: data.url })
+            });
+            if (!saveRes.ok) throw new Error('Save failed');
+            cmsCache[cmsKey] = data.url;
+            showToast('Uploaded & saved permanently to database!');
+          } catch {
+            showToast('Uploaded — click Publish to save.');
+          }
+        } else {
+          showToast('File uploaded & stored in database! Click Save to attach to card.');
         }
       } catch (error) {
         console.error(error);
-        showToast('Failed to upload file from device.');
+        showToast(error.message || 'Failed to upload file.');
       } finally {
+        activeUploadsCount = Math.max(0, activeUploadsCount - 1);
         labelEl.childNodes[0].textContent = originalText;
         labelEl.style.pointerEvents = 'auto';
         labelEl.style.opacity = '1';
@@ -556,324 +816,234 @@ function initFileUploaders() {
   });
 }
 
+// ─── 10. SAVED DATABASE MEDIA LIBRARY MODAL ────────────────────────────────
 
-// ─── 11. FONT PICKER ──────────────────────────────────────────────────────────
+function initMediaLibraryModal() {
+  const modal = document.getElementById('media-library-modal');
+  const closeBtn = document.getElementById('media-library-close');
+  if (!modal) return;
 
-// Every possible Google Font family — comprehensive list (500+ fonts)
-const ALL_FONTS = [
-  // ── Default / System ──
-  { key: 'default', label: 'Default (System)', stack: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', google: false },
+  const closeModal = () => modal.classList.remove('active');
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-  // ── Serif ──
-  { key: 'playfair', label: 'Playfair Display', stack: '"Playfair Display", Georgia, serif', google: true },
-  { key: 'merriweather', label: 'Merriweather', stack: '"Merriweather", Georgia, serif', google: true },
-  { key: 'lora', label: 'Lora', stack: '"Lora", Georgia, serif', google: true },
-  { key: 'cormorant', label: 'Cormorant Garamond', stack: '"Cormorant Garamond", Georgia, serif', google: true },
-  { key: 'eb_garamond', label: 'EB Garamond', stack: '"EB Garamond", Georgia, serif', google: true },
-  { key: 'crimson', label: 'Crimson Text', stack: '"Crimson Text", Georgia, serif', google: true },
-  { key: 'libre_baskerville', label: 'Libre Baskerville', stack: '"Libre Baskerville", Georgia, serif', google: true },
-  { key: 'pt_serif', label: 'PT Serif', stack: '"PT Serif", Georgia, serif', google: true },
-  { key: 'source_serif', label: 'Source Serif 4', stack: '"Source Serif 4", Georgia, serif', google: true },
-  { key: 'bitter', label: 'Bitter', stack: '"Bitter", Georgia, serif', google: true },
-  { key: 'gelasio', label: 'Gelasio', stack: '"Gelasio", Georgia, serif', google: true },
-  { key: 'gfs_didot', label: 'GFS Didot', stack: '"GFS Didot", Georgia, serif', google: true },
-  { key: 'cardo', label: 'Cardo', stack: '"Cardo", Georgia, serif', google: true },
-  { key: 'spectral', label: 'Spectral', stack: '"Spectral", Georgia, serif', google: true },
-  { key: 'vidaloka', label: 'Vidaloka', stack: '"Vidaloka", Georgia, serif', google: true },
-  { key: 'forum', label: 'Forum', stack: '"Forum", Georgia, serif', google: true },
-  { key: 'fraunces', label: 'Fraunces', stack: '"Fraunces", Georgia, serif', google: true },
-  { key: 'young_serif', label: 'Young Serif', stack: '"Young Serif", Georgia, serif', google: true },
-  { key: 'dm_serif', label: 'DM Serif Display', stack: '"DM Serif Display", Georgia, serif', google: true },
-  { key: 'bodoni_moda', label: 'Bodoni Moda', stack: '"Bodoni Moda", Georgia, serif', google: true },
-  { key: 'italiana', label: 'Italiana', stack: '"Italiana", Georgia, serif', google: true },
-  { key: 'cinzel', label: 'Cinzel', stack: '"Cinzel", Georgia, serif', google: true },
-  { key: 'marcellus', label: 'Marcellus', stack: '"Marcellus", Georgia, serif', google: true },
-  { key: 'tinos', label: 'Tinos', stack: '"Tinos", Georgia, serif', google: true },
-  { key: 'neuton', label: 'Neuton', stack: '"Neuton", Georgia, serif', google: true },
-  { key: 'josefin_slab', label: 'Josefin Slab', stack: '"Josefin Slab", Georgia, serif', google: true },
-  { key: 'enriqueta', label: 'Enriqueta', stack: '"Enriqueta", Georgia, serif', google: true },
-  { key: 'arvo', label: 'Arvo', stack: '"Arvo", Georgia, serif', google: true },
-  { key: 'rokkitt', label: 'Rokkitt', stack: '"Rokkitt", Georgia, serif', google: true },
-  { key: 'quattrocento', label: 'Quattrocento', stack: '"Quattrocento", Georgia, serif', google: true },
-  { key: 'old_standard', label: 'Old Standard TT', stack: '"Old Standard TT", Georgia, serif', google: true },
-  { key: 'alice', label: 'Alice', stack: '"Alice", Georgia, serif', google: true },
-  { key: 'abhaya_libre', label: 'Abhaya Libre', stack: '"Abhaya Libre", Georgia, serif', google: true },
+  document.addEventListener('click', async (e) => {
+    const libBtn = e.target.closest('.open-library-btn');
+    if (!libBtn) return;
 
-  // ── Sans-Serif ──
-  { key: 'inter', label: 'Inter', stack: '"Inter", sans-serif', google: true },
-  { key: 'roboto', label: 'Roboto', stack: '"Roboto", sans-serif', google: true },
-  { key: 'open_sans', label: 'Open Sans', stack: '"Open Sans", sans-serif', google: true },
-  { key: 'lato', label: 'Lato', stack: '"Lato", sans-serif', google: true },
-  { key: 'montserrat', label: 'Montserrat', stack: '"Montserrat", sans-serif', google: true },
-  { key: 'poppins', label: 'Poppins', stack: '"Poppins", sans-serif', google: true },
-  { key: 'nunito', label: 'Nunito', stack: '"Nunito", sans-serif', google: true },
-  { key: 'raleway', label: 'Raleway', stack: '"Raleway", sans-serif', google: true },
-  { key: 'oswald', label: 'Oswald', stack: '"Oswald", sans-serif', google: true },
-  { key: 'ubuntu', label: 'Ubuntu', stack: '"Ubuntu", sans-serif', google: true },
-  { key: 'work_sans', label: 'Work Sans', stack: '"Work Sans", sans-serif', google: true },
-  { key: 'dm_sans', label: 'DM Sans', stack: '"DM Sans", sans-serif', google: true },
-  { key: 'noto_sans', label: 'Noto Sans', stack: '"Noto Sans", sans-serif', google: true },
-  { key: 'source_sans', label: 'Source Sans 3', stack: '"Source Sans 3", sans-serif', google: true },
-  { key: 'pt_sans', label: 'PT Sans', stack: '"PT Sans", sans-serif', google: true },
-  { key: 'fira_sans', label: 'Fira Sans', stack: '"Fira Sans", sans-serif', google: true },
-  { key: 'rubik', label: 'Rubik', stack: '"Rubik", sans-serif', google: true },
-  { key: 'cabin', label: 'Cabin', stack: '"Cabin", sans-serif', google: true },
-  { key: 'josefin_sans', label: 'Josefin Sans', stack: '"Josefin Sans", sans-serif', google: true },
-  { key: 'karla', label: 'Karla', stack: '"Karla", sans-serif', google: true },
-  { key: 'questrial', label: 'Questrial', stack: '"Questrial", sans-serif', google: true },
-  { key: 'barlow', label: 'Barlow', stack: '"Barlow", sans-serif', google: true },
-  { key: 'exo2', label: 'Exo 2', stack: '"Exo 2", sans-serif', google: true },
-  { key: 'hind', label: 'Hind', stack: '"Hind", sans-serif', google: true },
-  { key: 'mulish', label: 'Mulish', stack: '"Mulish", sans-serif', google: true },
-  { key: 'manrope', label: 'Manrope', stack: '"Manrope", sans-serif', google: true },
-  { key: 'outfit', label: 'Outfit', stack: '"Outfit", sans-serif', google: true },
-  { key: 'figtree', label: 'Figtree', stack: '"Figtree", sans-serif', google: true },
-  { key: 'plus_jakarta', label: 'Plus Jakarta Sans', stack: '"Plus Jakarta Sans", sans-serif', google: true },
-  { key: 'be_vietnam', label: 'Be Vietnam Pro', stack: '"Be Vietnam Pro", sans-serif', google: true },
-  { key: 'lexend', label: 'Lexend', stack: '"Lexend", sans-serif', google: true },
-  { key: 'sora', label: 'Sora', stack: '"Sora", sans-serif', google: true },
-  { key: 'nunito_sans', label: 'Nunito Sans', stack: '"Nunito Sans", sans-serif', google: true },
-  { key: 'schibsted', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", sans-serif', google: true },
-  { key: 'onest', label: 'Onest', stack: '"Onest", sans-serif', google: true },
-  { key: 'geist', label: 'Geist', stack: '"Geist", sans-serif', google: true },
-  { key: 'libre_franklin', label: 'Libre Franklin', stack: '"Libre Franklin", sans-serif', google: true },
-  { key: 'arsenal', label: 'Arsenal', stack: '"Arsenal", sans-serif', google: true },
-  { key: 'asap', label: 'Asap', stack: '"Asap", sans-serif', google: true },
-  { key: 'catamaran', label: 'Catamaran', stack: '"Catamaran", sans-serif', google: true },
-  { key: 'chivo', label: 'Chivo', stack: '"Chivo", sans-serif', google: true },
-  { key: 'cuprum', label: 'Cuprum', stack: '"Cuprum", sans-serif', google: true },
-  { key: 'dosis', label: 'Dosis', stack: '"Dosis", sans-serif', google: true },
-  { key: 'gudea', label: 'Gudea', stack: '"Gudea", sans-serif', google: true },
-  { key: 'heebo', label: 'Heebo', stack: '"Heebo", sans-serif', google: true },
-  { key: 'kanit', label: 'Kanit', stack: '"Kanit", sans-serif', google: true },
-  { key: 'krub', label: 'Krub', stack: '"Krub", sans-serif', google: true },
-  { key: 'mada', label: 'Mada', stack: '"Mada", sans-serif', google: true },
-  { key: 'pathway_gothic', label: 'Pathway Gothic One', stack: '"Pathway Gothic One", sans-serif', google: true },
-  { key: 'prompt', label: 'Prompt', stack: '"Prompt", sans-serif', google: true },
-  { key: 'quicksand', label: 'Quicksand', stack: '"Quicksand", sans-serif', google: true },
-  { key: 'sarabun', label: 'Sarabun', stack: '"Sarabun", sans-serif', google: true },
-  { key: 'signika', label: 'Signika', stack: '"Signika", sans-serif', google: true },
-  { key: 'teko', label: 'Teko', stack: '"Teko", sans-serif', google: true },
-  { key: 'varela_round', label: 'Varela Round', stack: '"Varela Round", sans-serif', google: true },
-  { key: 'yantramanav', label: 'Yantramanav', stack: '"Yantramanav", sans-serif', google: true },
-  { key: 'z_droid', label: 'Zilla Slab', stack: '"Zilla Slab", sans-serif', google: true },
+    activeLibraryTargetInputId = libBtn.dataset.target;
+    const body = document.getElementById('media-library-body');
+    body.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem;opacity:0.6;">Loading saved media from database...</div>';
+    modal.classList.add('active');
 
-  // ── Display / Decorative ──
-  { key: 'abril_fatface', label: 'Abril Fatface', stack: '"Abril Fatface", cursive', google: true },
-  { key: 'alfa_slab', label: 'Alfa Slab One', stack: '"Alfa Slab One", cursive', google: true },
-  { key: 'anton', label: 'Anton', stack: '"Anton", sans-serif', google: true },
-  { key: 'archivo_black', label: 'Archivo Black', stack: '"Archivo Black", sans-serif', google: true },
-  { key: 'bangers', label: 'Bangers', stack: '"Bangers", cursive', google: true },
-  { key: 'bebas', label: 'Bebas Neue', stack: '"Bebas Neue", sans-serif', google: true },
-  { key: 'bungee', label: 'Bungee', stack: '"Bungee", cursive', google: true },
-  { key: 'cairo', label: 'Cairo', stack: '"Cairo", sans-serif', google: true },
-  { key: 'calistoga', label: 'Calistoga', stack: '"Calistoga", cursive', google: true },
-  { key: 'chakra_petch', label: 'Chakra Petch', stack: '"Chakra Petch", sans-serif', google: true },
-  { key: 'changa', label: 'Changa', stack: '"Changa", sans-serif', google: true },
-  { key: 'clicker_script', label: 'Clicker Script', stack: '"Clicker Script", cursive', google: true },
-  { key: 'comfortaa', label: 'Comfortaa', stack: '"Comfortaa", cursive', google: true },
-  { key: 'contrail_one', label: 'Contrail One', stack: '"Contrail One", cursive', google: true },
-  { key: 'cookie', label: 'Cookie', stack: '"Cookie", cursive', google: true },
-  { key: 'coustard', label: 'Coustard', stack: '"Coustard", serif', google: true },
-  { key: 'dancing_script', label: 'Dancing Script', stack: '"Dancing Script", cursive', google: true },
-  { key: 'display_serif', label: 'Lilita One', stack: '"Lilita One", cursive', google: true },
-  { key: 'exo', label: 'Exo', stack: '"Exo", sans-serif', google: true },
-  { key: 'fascinate', label: 'Fascinate', stack: '"Fascinate", cursive', google: true },
-  { key: 'fjalla', label: 'Fjalla One', stack: '"Fjalla One", sans-serif', google: true },
-  { key: 'fredoka', label: 'Fredoka', stack: '"Fredoka", sans-serif', google: true },
-  { key: 'graduate', label: 'Graduate', stack: '"Graduate", cursive', google: true },
-  { key: 'grand_hotel', label: 'Grand Hotel', stack: '"Grand Hotel", cursive', google: true },
-  { key: 'gravitas', label: 'Gravitas One', stack: '"Gravitas One", cursive', google: true },
-  { key: 'great_vibes', label: 'Great Vibes', stack: '"Great Vibes", cursive', google: true },
-  { key: 'handlee', label: 'Handlee', stack: '"Handlee", cursive', google: true },
-  { key: 'homemade_apple', label: 'Homemade Apple', stack: '"Homemade Apple", cursive', google: true },
-  { key: 'impact_web', label: 'Squada One', stack: '"Squada One", cursive', google: true },
-  { key: 'indie_flower', label: 'Indie Flower', stack: '"Indie Flower", cursive', google: true },
-  { key: 'italiana', label: 'Italiana', stack: '"Italiana", serif', google: true },
-  { key: 'kaushan', label: 'Kaushan Script', stack: '"Kaushan Script", cursive', google: true },
-  { key: 'krona', label: 'Krona One', stack: '"Krona One", sans-serif', google: true },
-  { key: 'lobster', label: 'Lobster', stack: '"Lobster", cursive', google: true },
-  { key: 'lobster_two', label: 'Lobster Two', stack: '"Lobster Two", cursive', google: true },
-  { key: 'love_ya', label: 'Love Ya Like A Sister', stack: '"Love Ya Like A Sister", cursive', google: true },
-  { key: 'luna', label: 'BioRhyme', stack: '"BioRhyme", serif', google: true },
-  { key: 'lustria', label: 'Lustria', stack: '"Lustria", serif', google: true },
-  { key: 'major_mono', label: 'Major Mono Display', stack: '"Major Mono Display", monospace', google: true },
-  { key: 'marck_script', label: 'Marck Script', stack: '"Marck Script", cursive', google: true },
-  { key: 'meddon', label: 'Meddon', stack: '"Meddon", cursive', google: true },
-  { key: 'miama', label: 'Merienda', stack: '"Merienda", cursive', google: true },
-  { key: 'monoton', label: 'Monoton', stack: '"Monoton", cursive', google: true },
-  { key: 'mr_bedfort', label: 'Mr Bedfort', stack: '"Mr Bedfort", cursive', google: true },
-  { key: 'nixie_one', label: 'Nixie One', stack: '"Nixie One", cursive', google: true },
-  { key: 'oleo_script', label: 'Oleo Script', stack: '"Oleo Script", cursive', google: true },
-  { key: 'pacifico', label: 'Pacifico', stack: '"Pacifico", cursive', google: true },
-  { key: 'parisienne', label: 'Parisienne', stack: '"Parisienne", cursive', google: true },
-  { key: 'passions_conflict', label: 'Passions Conflict', stack: '"Passions Conflict", cursive', google: true },
-  { key: 'pathway_extreme', label: 'Pathway Extreme', stack: '"Pathway Extreme", sans-serif', google: true },
-  { key: 'patrimony', label: 'Roca', stack: '"Roca", serif', google: false },
-  { key: 'petit_formal', label: 'Petit Formal Script', stack: '"Petit Formal Script", cursive', google: true },
-  { key: 'philosopher', label: 'Philosopher', stack: '"Philosopher", serif', google: true },
-  { key: 'pinyon_script', label: 'Pinyon Script', stack: '"Pinyon Script", cursive', google: true },
-  { key: 'poiret_one', label: 'Poiret One', stack: '"Poiret One", cursive', google: true },
-  { key: 'press_start', label: 'Press Start 2P', stack: '"Press Start 2P", cursive', google: true },
-  { key: 'princess_sofia', label: 'Princess Sofia', stack: '"Princess Sofia", cursive', google: true },
-  { key: 'rancho', label: 'Rancho', stack: '"Rancho", cursive', google: true },
-  { key: 'righteous', label: 'Righteous', stack: '"Righteous", cursive', google: true },
-  { key: 'risque', label: 'Risque', stack: '"Risque", cursive', google: true },
-  { key: 'sail', label: 'Sail', stack: '"Sail", cursive', google: true },
-  { key: 'saira_cond', label: 'Saira Condensed', stack: '"Saira Condensed", sans-serif', google: true },
-  { key: 'sansita', label: 'Sansita', stack: '"Sansita", sans-serif', google: true },
-  { key: 'satisfy', label: 'Satisfy', stack: '"Satisfy", cursive', google: true },
-  { key: 'sevillana', label: 'Sevillana', stack: '"Sevillana", cursive', google: true },
-  { key: 'shadows_into', label: 'Shadows Into Light', stack: '"Shadows Into Light", cursive', google: true },
-  { key: 'silkscreen', label: 'Silkscreen', stack: '"Silkscreen", sans-serif', google: true },
-  { key: 'sintony', label: 'Sintony', stack: '"Sintony", sans-serif', google: true },
-  { key: 'smooch', label: 'Smooch', stack: '"Smooch", cursive', google: true },
-  { key: 'sofia', label: 'Sofia', stack: '"Sofia", cursive', google: true },
-  { key: 'special_elite', label: 'Special Elite', stack: '"Special Elite", cursive', google: true },
-  { key: 'squada', label: 'Square Peg', stack: '"Square Peg", cursive', google: true },
-  { key: 'stint_ultra', label: 'Stint Ultra Condensed', stack: '"Stint Ultra Condensed", cursive', google: true },
-  { key: 'stix', label: 'STIX Two Text', stack: '"STIX Two Text", serif', google: true },
-  { key: 'tilt_prism', label: 'Tilt Prism', stack: '"Tilt Prism", cursive', google: true },
-  { key: 'tilt_warp', label: 'Tilt Warp', stack: '"Tilt Warp", cursive', google: true },
-  { key: 'tourney', label: 'Tourney', stack: '"Tourney", cursive', google: true },
-  { key: 'trade_winds', label: 'Trade Winds', stack: '"Trade Winds", cursive', google: true },
-  { key: 'unica', label: 'Unica One', stack: '"Unica One", sans-serif', google: true },
-  { key: 'unna', label: 'Unna', stack: '"Unna", serif', google: true },
-  { key: 'viga', label: 'Viga', stack: '"Viga", sans-serif', google: true },
-  { key: 'wallpoet', label: 'Wallpoet', stack: '"Wallpoet", cursive', google: true },
-  { key: 'walter_turncoat', label: 'Walter Turncoat', stack: '"Walter Turncoat", cursive', google: true },
-  { key: 'waterfall', label: 'Waterfall', stack: '"Waterfall", cursive', google: true },
-  { key: 'wavefont', label: 'Wavefont', stack: '"Wavefont", cursive', google: true },
-  { key: 'windSong', label: 'WindSong', stack: '"WindSong", cursive', google: true },
-  { key: 'ysabeau', label: 'Ysabeau', stack: '"Ysabeau", sans-serif', google: true },
-  { key: 'zcool', label: 'ZCOOL QingKe HuangYou', stack: '"ZCOOL QingKe HuangYou", cursive', google: true },
-  { key: 'zen_loop', label: 'Zen Loop', stack: '"Zen Loop", cursive', google: true },
-  { key: 'zen_maru', label: 'Zen Maru Gothic', stack: '"Zen Maru Gothic", sans-serif', google: true },
-  { key: 'zilla_highlights', label: 'Zilla Slab Highlight', stack: '"Zilla Slab Highlight", cursive', google: true },
+    try {
+      const res = await fetch('/api/admin/media', {
+        headers: { 'x-access-key': adminPasscode },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('Failed');
+      const items = await res.json();
 
-  // ── Monospace ──
-  { key: 'fira_code', label: 'Fira Code', stack: '"Fira Code", monospace', google: true },
-  { key: 'inconsolata', label: 'Inconsolata', stack: '"Inconsolata", monospace', google: true },
-  { key: 'jetbrains', label: 'JetBrains Mono', stack: '"JetBrains Mono", monospace', google: true },
-  { key: 'roboto_mono', label: 'Roboto Mono', stack: '"Roboto Mono", monospace', google: true },
-  { key: 'source_code', label: 'Source Code Pro', stack: '"Source Code Pro", monospace', google: true },
-  { key: 'space_mono', label: 'Space Mono', stack: '"Space Mono", monospace', google: true },
-  { key: 'ubuntu_mono', label: 'Ubuntu Mono', stack: '"Ubuntu Mono", monospace', google: true },
-  { key: 'courier_prime', label: 'Courier Prime', stack: '"Courier Prime", monospace', google: true },
-  { key: 'cutive_mono', label: 'Cutive Mono', stack: '"Cutive Mono", monospace', google: true },
-  { key: 'share_tech_mono', label: 'Share Tech Mono', stack: '"Share Tech Mono", monospace', google: true },
-  { key: 'vt323', label: 'VT323', stack: '"VT323", monospace', google: true },
-  { key: 'xanh_mono', label: 'Xanh Mono', stack: '"Xanh Mono", monospace', google: true },
-];
+      if (!items.length) {
+        body.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2.5rem;opacity:0.6;">No uploaded media saved in the database yet. Upload using Browse... first!</div>';
+        return;
+      }
 
-let currentFont = 'default';
-const loadedGoogleFonts = new Set();
+      body.innerHTML = '';
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'media-lib-item';
+        const thumb = item.mediaType === 'video'
+          ? `<video src="${escapeHtml(item.url)}" muted playsinline></video>`
+          : `<img src="${escapeHtml(item.url)}" loading="lazy">`;
+        card.innerHTML = `${thumb}<small>${escapeHtml(item.filename)}</small>`;
+        card.addEventListener('click', async () => {
+          const targetEl = document.getElementById(activeLibraryTargetInputId);
+          if (targetEl) {
+            targetEl.value = item.url;
+            renderFieldPreview(activeLibraryTargetInputId);
 
-function getGoogleFontName(label) {
-  return label.replace(/\s+/g, '+');
+            // Auto-update type dropdown if applicable
+            if (activeLibraryTargetInputId === 'edit-service-media-path') {
+              document.getElementById('edit-service-media-type').value = item.mediaType;
+            } else if (activeLibraryTargetInputId === 'edit-service-showcase-path') {
+              document.getElementById('edit-service-showcase-type').value = item.mediaType;
+            } else if (activeLibraryTargetInputId === 'edit-gal-url') {
+              document.getElementById('edit-gal-type').value = item.mediaType;
+            }
+
+            // Auto-save CMS fields
+            const cmsKey = activeLibraryTargetInputId.replace(/^input-/, '');
+            if (activeLibraryTargetInputId.startsWith('input-') && CMS_FIELDS.includes(cmsKey)) {
+              await fetch('/api/content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+                body: JSON.stringify({ [cmsKey]: item.url })
+              });
+              showToast('Selected from Library & saved!');
+            } else {
+              showToast('Selected from Library!');
+            }
+          }
+          closeModal();
+        });
+        body.appendChild(card);
+      });
+    } catch (err) {
+      body.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem;color:#c94c4c;">Could not load media library.</div>';
+    }
+  });
 }
 
-function loadGoogleFont(font) {
-  if (!font.google || loadedGoogleFonts.has(font.key)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?family=${getGoogleFontName(font.label)}:wght@400;500;600;700&display=swap`;
-  document.head.appendChild(link);
-  loadedGoogleFonts.add(font.key);
-}
+// ─── 11. FONT & TYPOGRAPHY STUDIO ──────────────────────────────────────────
 
-function applyFont(fontKey, preview = false) {
-  const font = ALL_FONTS.find(f => f.key === fontKey) || ALL_FONTS[0];
-  loadGoogleFont(font);
-  if (!preview) {
-    document.documentElement.style.setProperty('--site-font-family', font.stack);
+let currentBodyFont = 'default';
+let currentHeadingFont = 'inherit';
+let activeFontTarget = 'site_font';
+let fontPickerInitialized = false;
+
+function previewFontsInDashboard(bodyKey, headingKey) {
+  const resolve = window.resolveFontEntry;
+  const loadG = window.loadGoogleFontEntry;
+  if (!resolve || !loadG) return;
+
+  const bFont = resolve(bodyKey || 'default');
+  loadG(bFont);
+  const hFont = (!headingKey || headingKey === 'inherit') ? bFont : resolve(headingKey);
+  loadG(hFont);
+
+  const previewHeading = document.getElementById('font-preview-heading');
+  const previewBody = document.getElementById('font-preview-body');
+  const summary = document.getElementById('font-active-summary');
+  if (previewHeading) previewHeading.style.fontFamily = hFont.stack;
+  if (previewBody) previewBody.style.fontFamily = bFont.stack;
+  if (summary) {
+    summary.textContent = `Body: ${bFont.label} · Headings: ${headingKey === 'inherit' ? 'Matches Body' : hFont.label}`;
   }
-  // Update preview text
-  const previewEl = document.getElementById('font-preview-text');
-  const subEl = document.getElementById('font-preview-subtext');
-  if (previewEl) previewEl.style.fontFamily = font.stack;
-  if (subEl) subEl.style.fontFamily = font.stack;
 }
 
-async function initFontPicker() {
+async function saveFontChoice(targetKey, fontVal, label) {
+  if (targetKey === 'site_font') currentBodyFont = fontVal;
+  else currentHeadingFont = fontVal;
+
+  previewFontsInDashboard(currentBodyFont, currentHeadingFont);
+
+  try {
+    const r = await fetch('/api/content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+      body: JSON.stringify({ [targetKey]: fontVal })
+    });
+    if (!r.ok) throw new Error('Save failed');
+    showToast(`${targetKey === 'site_font' ? 'Body' : 'Headings'} font set to ${label} — live on website!`);
+  } catch (e) {
+    showToast('Failed to save font selection.');
+  }
+}
+
+function initFontPicker() {
   const container = document.getElementById('font-picker-container');
   if (!container) return;
 
-  // Load current saved font
-  try {
-    const res = await fetch('/api/content');
-    if (res.ok) {
-      const data = await res.json();
-      currentFont = data['site_font'] || 'default';
-      applyFont(currentFont);
-    }
-  } catch (e) { /* silent */ }
+  currentBodyFont = cmsCache['site_font'] || 'default';
+  currentHeadingFont = cmsCache['heading_font'] || 'inherit';
+  previewFontsInDashboard(currentBodyFont, currentHeadingFont);
 
-  // Build search + filter bar
+  if (fontPickerInitialized) return;
+  fontPickerInitialized = true;
+
+  const fontsList = window.SALON_FONTS || [];
+  const loadG = window.loadGoogleFontEntry;
+
+  // Target Switcher (Body vs Headings)
+  document.querySelectorAll('.font-target-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFontTarget = btn.dataset.target;
+      document.querySelectorAll('.font-target-btn').forEach(b => {
+        b.classList.remove('btn--solid', 'active');
+        b.classList.add('btn--line');
+      });
+      btn.classList.remove('btn--line');
+      btn.classList.add('btn--solid', 'active');
+
+      const resetBtn = document.getElementById('reset-heading-inherit-btn');
+      if (resetBtn) resetBtn.style.display = activeFontTarget === 'heading_font' ? 'inline-block' : 'none';
+      renderFontCards(document.getElementById('font-search')?.value || '', document.getElementById('font-category')?.value || 'all');
+    });
+  });
+
+  // Reset Headings to Match Body
+  document.getElementById('reset-heading-inherit-btn')?.addEventListener('click', async () => {
+    await saveFontChoice('heading_font', 'inherit', 'Match Body Font');
+    renderFontCards(document.getElementById('font-search')?.value || '', document.getElementById('font-category')?.value || 'all');
+  });
+
+  // Custom Google Font Input
+  document.getElementById('apply-custom-font-btn')?.addEventListener('click', async () => {
+    const raw = (document.getElementById('custom-google-font-input')?.value || '').trim();
+    if (!raw) {
+      showToast('Enter a Google Font name first.');
+      return;
+    }
+    const val = `custom:${raw}`;
+    const entry = window.resolveFontEntry(val);
+    loadG(entry);
+    await saveFontChoice(activeFontTarget, val, raw);
+    renderFontCards(document.getElementById('font-search')?.value || '', document.getElementById('font-category')?.value || 'all');
+  });
+
+  // Build Search + Category Filter
   const searchWrap = document.createElement('div');
   searchWrap.style.cssText = 'grid-column:1/-1;display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:0.5rem;';
   searchWrap.innerHTML = `
-    <input id="font-search" type="text" placeholder="Search fonts..." 
-      style="flex:1;min-width:200px;padding:0.75rem 1rem;border:1px solid hsla(var(--border-color),0.6);
-             background:hsl(var(--white));color:hsl(var(--text-color));border-radius:4px;outline:none;font-size:0.9rem;">
-    <select id="font-category" style="padding:0.75rem 1rem;border:1px solid hsla(var(--border-color),0.6);
-             background:hsl(var(--white));color:hsl(var(--text-color));border-radius:4px;outline:none;font-size:0.85rem;">
-      <option value="all">All Categories</option>
-      <option value="serif">Serif</option>
-      <option value="sans">Sans-Serif</option>
-      <option value="display">Display / Script</option>
+    <input id="font-search" type="text" placeholder="Search ${fontsList.length}+ fonts (e.g. Playfair, Cairo, Cinzel, Poppins)..."
+      style="flex:1;min-width:220px;">
+    <select id="font-category" style="min-width:180px;">
+      <option value="all">All Categories (${fontsList.length})</option>
+      <option value="serif">Serif (Luxury & Editorial)</option>
+      <option value="sans">Sans-Serif (Clean & Modern)</option>
+      <option value="display">Display &amp; Calligraphy Script</option>
       <option value="mono">Monospace</option>
     </select>`;
   container.appendChild(searchWrap);
 
-  // Render font cards
   const grid = document.createElement('div');
   grid.id = 'font-cards-grid';
   grid.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;';
   container.appendChild(grid);
 
-  function categoryOf(font) {
-    if (font.key === 'default') return 'sans';
-    const s = font.stack.toLowerCase();
-    if (s.includes('monospace')) return 'mono';
-    if (s.includes('cursive')) return 'display';
-    if (s.includes('serif')) return 'serif';
-    return 'sans';
-  }
-
   function renderFontCards(query = '', category = 'all') {
     const q = query.toLowerCase();
-    const filtered = ALL_FONTS.filter(f => {
+    const activeVal = activeFontTarget === 'site_font' ? currentBodyFont : currentHeadingFont;
+    const filtered = fontsList.filter(f => {
       const matchLabel = f.label.toLowerCase().includes(q);
-      const matchCat = category === 'all' || categoryOf(f) === category;
+      const matchCat = category === 'all' || f.category === category;
       return matchLabel && matchCat;
     });
 
     grid.innerHTML = '';
-
-    // Load fonts visible in viewport lazily
     filtered.forEach(font => {
       const card = document.createElement('div');
-      const isActive = font.key === currentFont;
+      const isActive = font.key === activeVal;
       card.style.cssText = `
         padding:1.25rem 1rem;
-        background:${isActive ? 'hsla(var(--primary-color),0.12)' : 'hsl(var(--card-bg))'};
+        background:${isActive ? 'hsla(var(--primary-color),0.14)' : 'hsl(var(--card-bg))'};
         border:2px solid ${isActive ? 'hsl(var(--primary-color))' : 'hsla(var(--border-color),0.4)'};
         border-radius:8px;cursor:pointer;transition:all 0.2s;
-        display:flex;flex-direction:column;gap:0.5rem;
+        display:flex;flex-direction:column;gap:0.45rem;
       `;
 
       const preview = document.createElement('div');
-      preview.style.cssText = `font-size:1.3rem;line-height:1.3;font-family:${font.stack};`;
-      preview.textContent = 'Aa Bb Cc';
+      preview.style.cssText = `font-size:1.35rem;line-height:1.3;font-family:${font.stack};`;
+      preview.textContent = 'Salon Gaby · Aa Bb';
 
       const label = document.createElement('div');
-      label.style.cssText = 'font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;opacity:0.7;';
+      label.style.cssText = 'font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;opacity:0.72;';
       label.textContent = font.label;
 
       if (isActive) {
         const badge = document.createElement('div');
-        badge.style.cssText = 'font-size:0.7rem;color:hsl(var(--primary-color));font-weight:700;text-transform:uppercase;letter-spacing:0.1em;';
+        badge.style.cssText = 'font-size:0.68rem;color:hsl(var(--primary-color));font-weight:700;text-transform:uppercase;letter-spacing:0.1em;';
         badge.textContent = '✓ Active';
         card.appendChild(badge);
       }
@@ -881,50 +1051,27 @@ async function initFontPicker() {
       card.appendChild(preview);
       card.appendChild(label);
 
-      // Hover preview
       card.addEventListener('mouseenter', () => {
-        loadGoogleFont(font);
-        preview.style.fontFamily = font.stack;
-        applyFont(font.key, true);
-        if (!isActive) {
-          card.style.borderColor = 'hsla(var(--primary-color),0.5)';
-        }
+        loadG(font);
+        if (activeFontTarget === 'site_font') previewFontsInDashboard(font.key, currentHeadingFont);
+        else previewFontsInDashboard(currentBodyFont, font.key);
+        if (!isActive) card.style.borderColor = 'hsla(var(--primary-color),0.5)';
       });
       card.addEventListener('mouseleave', () => {
-        applyFont(currentFont, true);
-        if (!isActive) {
-          card.style.borderColor = 'hsla(var(--border-color),0.4)';
-        }
+        previewFontsInDashboard(currentBodyFont, currentHeadingFont);
+        if (!isActive) card.style.borderColor = 'hsla(var(--border-color),0.4)';
       });
 
-      // Click to select & save
       card.addEventListener('click', async () => {
-        currentFont = font.key;
-        loadGoogleFont(font);
-        applyFont(font.key);
-
-        // Persist to database
-        try {
-          const r = await fetch('/api/content', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
-            body: JSON.stringify({ site_font: font.key })
-          });
-          if (!r.ok) throw new Error('Save failed');
-          showToast(`Font set to ${font.label} — changes live on website!`);
-        } catch (e) {
-          showToast('Failed to save font selection.');
-        }
-
-        // Re-render to reflect new active card
+        loadG(font);
+        await saveFontChoice(activeFontTarget, font.key, font.label);
         renderFontCards(document.getElementById('font-search')?.value || '', document.getElementById('font-category')?.value || 'all');
       });
 
-      // Lazy-load Google font on card creation for visible cards
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
-            loadGoogleFont(font);
+            loadG(font);
             observer.disconnect();
           }
         });
@@ -935,17 +1082,105 @@ async function initFontPicker() {
     });
 
     if (filtered.length === 0) {
-      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;opacity:0.5;">No fonts found matching your search.</div>';
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;opacity:0.5;">No fonts in preset list — try typing any Google Font name in the Custom Google Font box above!</div>';
     }
   }
 
   renderFontCards();
 
-  // Wire search & filter
   document.getElementById('font-search')?.addEventListener('input', (e) => {
     renderFontCards(e.target.value, document.getElementById('font-category')?.value || 'all');
   });
   document.getElementById('font-category')?.addEventListener('change', (e) => {
     renderFontCards(document.getElementById('font-search')?.value || '', e.target.value);
+  });
+}
+
+// ─── 12. DESIGN & CHOICES TAB ──────────────────────────────────────────────
+
+let designTabWired = false;
+
+async function saveDesignSetting(key, value) {
+  cmsCache[key] = value;
+  try {
+    const res = await fetch('/api/content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-access-key': adminPasscode },
+      body: JSON.stringify({ [key]: value })
+    });
+    if (!res.ok) throw new Error('Failed');
+    showToast('Design choice saved live!');
+  } catch (e) {
+    showToast('Failed to save design choice.');
+  }
+}
+
+function syncDesignTabUI() {
+  // Swatches & Color Picker
+  const accent = cmsCache['accent_color'] || '#d4af37';
+  const colorInput = document.getElementById('design-accent-color');
+  if (colorInput) colorInput.value = accent;
+  document.querySelectorAll('#accent-swatches .color-swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.color.toLowerCase() === accent.toLowerCase());
+  });
+
+  // Choice chips
+  document.querySelectorAll('#tab-design .choice-grid').forEach(grid => {
+    const key = grid.dataset.designKey;
+    const current = cmsCache[key] || grid.querySelector('.choice-chip')?.dataset.val;
+    grid.querySelectorAll('.choice-chip').forEach(chip => {
+      chip.classList.toggle('active', chip.dataset.val === current);
+    });
+  });
+
+  // Section visibility checkboxes
+  document.querySelectorAll('#tab-design input[data-sec-key]').forEach(cb => {
+    const key = cb.dataset.secKey;
+    cb.checked = cmsCache[key] !== '0';
+  });
+}
+
+function initDesignTab() {
+  syncDesignTabUI();
+  if (designTabWired) return;
+  designTabWired = true;
+
+  // Color Swatches
+  document.querySelectorAll('#accent-swatches .color-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      const col = sw.dataset.color;
+      cmsCache['accent_color'] = col;
+      syncDesignTabUI();
+      saveDesignSetting('accent_color', col);
+    });
+  });
+
+  document.getElementById('design-accent-color')?.addEventListener('change', (e) => {
+    const col = e.target.value;
+    cmsCache['accent_color'] = col;
+    syncDesignTabUI();
+    saveDesignSetting('accent_color', col);
+  });
+
+  // Choice Chips
+  document.querySelectorAll('#tab-design .choice-grid').forEach(grid => {
+    const key = grid.dataset.designKey;
+    grid.querySelectorAll('.choice-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const val = chip.dataset.val;
+        cmsCache[key] = val;
+        syncDesignTabUI();
+        saveDesignSetting(key, val);
+      });
+    });
+  });
+
+  // Section Toggles
+  document.querySelectorAll('#tab-design input[data-sec-key]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const key = cb.dataset.secKey;
+      const val = cb.checked ? '1' : '0';
+      saveDesignSetting(key, val);
+    });
   });
 }
