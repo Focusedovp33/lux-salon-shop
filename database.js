@@ -5,6 +5,21 @@ const fs = require('fs');
 let db;
 const isTiDB = !!process.env.TIDB_HOST;
 
+let schemaReadyResolve;
+let schemaReadyReject;
+const readyPromise = new Promise((resolve, reject) => {
+  schemaReadyResolve = resolve;
+  schemaReadyReject = reject;
+});
+
+function attachHelpers(targetDb) {
+  targetDb.isTiDB = isTiDB;
+  targetDb.ready = readyPromise;
+  targetDb.qAll = (q, p = []) => new Promise((res, rej) => targetDb.all(q, p, (e, r) => e ? rej(e) : res(r)));
+  targetDb.qRun = (q, p = []) => new Promise((res, rej) => targetDb.run(q, p, function (e) { e ? rej(e) : res({ id: this.lastID, changes: this.changes }); }));
+  targetDb.qGet = (q, p = []) => new Promise((res, rej) => targetDb.get(q, p, (e, r) => e ? rej(e) : res(r)));
+}
+
 if (isTiDB) {
   const mysql = require('mysql2');
   db = mysql.createPool({
@@ -49,6 +64,7 @@ if (isTiDB) {
     });
   };
 
+  attachHelpers(db);
   initializeSchema();
 
 } else {
@@ -57,6 +73,7 @@ if (isTiDB) {
   db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
       console.error('Database connection error:', err.message);
+      schemaReadyReject(err);
     } else {
       console.log('Connected to local SQLite database.');
       db.serialize(() => {
@@ -71,21 +88,8 @@ if (isTiDB) {
       });
     }
   });
+  attachHelpers(db);
 }
-
-db.isTiDB = isTiDB;
-
-// Promise wrappers exported for server.js
-db.qAll = (q, p = []) => new Promise((res, rej) => db.all(q, p, (e, r) => e ? rej(e) : res(r)));
-db.qRun = (q, p = []) => new Promise((res, rej) => db.run(q, p, function (e) { e ? rej(e) : res({ id: this.lastID, changes: this.changes }); }));
-db.qGet = (q, p = []) => new Promise((res, rej) => db.get(q, p, (e, r) => e ? rej(e) : res(r)));
-
-let schemaReadyResolve;
-let schemaReadyReject;
-db.ready = new Promise((resolve, reject) => {
-  schemaReadyResolve = resolve;
-  schemaReadyReject = reject;
-});
 
 async function ensureColumn(table, column, definition) {
   try {
