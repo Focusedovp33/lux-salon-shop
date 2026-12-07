@@ -285,6 +285,38 @@ app.get('/api/admin/media', checkAuth, ensureDbReady, async (req, res) => {
   }
 });
 
+// Wipe all existing images & videos across site_content, services, gallery_media, and media storage
+app.post('/api/admin/wipe-media', checkAuth, ensureDbReady, async (req, res) => {
+  try {
+    const mediaKeys = [
+      'hero_image_url', 'hero_feature_url',
+      'intro_bridal_photo', 'intro_bridal_click_media',
+      'intro_certificates_photo', 'intro_certificates_click_media'
+    ];
+    for (const key of mediaKeys) {
+      await db.qRun('UPDATE site_content SET content_value = ? WHERE content_key = ?', ['', key]);
+    }
+    await db.qRun('UPDATE services SET media_path = ?, hover_media_path = ?, showcase_media_path = ?', ['', '', '']);
+    await db.qRun('DELETE FROM gallery_media');
+    await db.qRun('DELETE FROM media_chunks');
+    await db.qRun('DELETE FROM media_files');
+
+    // Also clear local disk uploads cache
+    try {
+      if (fs.existsSync(UPLOAD_DIR)) {
+        for (const f of fs.readdirSync(UPLOAD_DIR)) {
+          fs.unlinkSync(path.join(UPLOAD_DIR, f));
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    res.json({ success: true });
+  } catch (e) {
+    console.error('Wipe media error:', e.message);
+    res.status(500).json({ error: 'Failed to wipe media.' });
+  }
+});
+
 // Services
 app.get('/api/services', ensureDbReady, async (req, res) => {
   try {

@@ -1,5 +1,6 @@
 require('dotenv').config();
 const path = require('path');
+const fs = require('fs');
 
 let db;
 const isTiDB = !!process.env.TIDB_HOST;
@@ -216,6 +217,7 @@ async function initializeSchema() {
     await seedSiteContent();
     await seedGalleryMedia();
     await seedServices();
+    await cleanOrphanedAndHardcodedMedia();
 
     schemaReadyResolve();
   } catch (err) {
@@ -231,6 +233,98 @@ async function migrateTextContent() {
     await db.qRun(`UPDATE site_content SET content_value = REPLACE(content_value, 'Atelier care', 'Salon care') WHERE content_key = 'hero_title' AND content_value LIKE '%Atelier care%'`);
   } catch (err) {
     console.error('Migration error:', err.message);
+  }
+}
+
+const MIME_BY_EXT_DB = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+  '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
+  '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.m4v': 'video/mp4',
+  '.webm': 'video/webm', '.ogg': 'video/ogg', '.mov': 'video/quicktime'
+};
+
+async function isMediaUrlAlive(url) {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('/uploads/')) return false;
+
+  const filename = path.basename(trimmed);
+  if (!filename) return false;
+
+  const inDb = await db.qGet('SELECT filename FROM media_files WHERE filename = ?', [filename]);
+  if (inDb) return true;
+
+  // If present on local disk but not yet in DB, migrate it into DB so it persists
+  const diskPath = path.join(__dirname, 'public', 'uploads', filename);
+  if (fs.existsSync(diskPath)) {
+    try {
+      const buf = await fs.promises.readFile(diskPath);
+      const ext = path.extname(filename).toLowerCase();
+      const mime = MIME_BY_EXT_DB[ext] || 'application/octet-stream';
+      const CHUNK = 768 * 1024;
+      const totalChunks = Math.max(1, Math.ceil(buf.length / CHUNK));
+      await db.qRun('INSERT INTO media_files (filename, mime_type, size_bytes, total_chunks, created_at) VALUES (?, ?, ?, ?, ?)',
+        [filename, mime, buf.length, totalChunks, Date.now()]);
+      for (let i = 0; i < totalChunks; i++) {
+        await db.qRun('INSERT INTO media_chunks (filename, chunk_index, data) VALUES (?, ?, ?)',
+          [filename, i, buf.subarray(i * CHUNK, Math.min((i + 1) * CHUNK, buf.length))]);
+      }
+      console.log(`Migrated disk file into DB: ${filename}`);
+      return true;
+    } catch (e) {
+      console.error(`Failed to migrate disk file ${filename}:`, e.message);
+    }
+  }
+  return false;
+}
+
+async function cleanOrphanedAndHardcodedMedia() {
+  try {
+    // 1. Clean site_content image/video slots if broken or external hardcoded
+    const mediaKeys = [
+      'hero_image_url', 'hero_feature_url',
+      'intro_bridal_photo', 'intro_bridal_click_media',
+      'intro_certificates_photo', 'intro_certificates_click_media'
+    ];
+    for (const key of mediaKeys) {
+      const row = await db.qGet('SELECT content_value FROM site_content WHERE content_key = ?', [key]);
+      if (row && row.content_value) {
+        const alive = await isMediaUrlAlive(row.content_value);
+        if (!alive) {
+          await db.qRun('UPDATE site_content SET content_value = ? WHERE content_key = ?', ['', key]);
+          console.log(`Cleared stale/hardcoded media in site_content.${key}`);
+        }
+      }
+    }
+
+    // 2. Clean services media columns if broken or external hardcoded
+    const services = await db.qAll('SELECT id, media_path, hover_media_path, showcase_media_path FROM services');
+    for (const s of (services || [])) {
+      if (s.media_path && !(await isMediaUrlAlive(s.media_path))) {
+        await db.qRun('UPDATE services SET media_path = ? WHERE id = ?', ['', s.id]);
+        console.log(`Cleared stale/hardcoded service #${s.id} media_path`);
+      }
+      if (s.hover_media_path && !(await isMediaUrlAlive(s.hover_media_path))) {
+        await db.qRun('UPDATE services SET hover_media_path = ? WHERE id = ?', ['', s.id]);
+      }
+      if (s.showcase_media_path && !(await isMediaUrlAlive(s.showcase_media_path))) {
+        await db.qRun('UPDATE services SET showcase_media_path = ? WHERE id = ?', ['', s.id]);
+      }
+    }
+
+    // 3. Clean gallery_media rows if broken or external hardcoded
+    const gallery = await db.qAll('SELECT id, url, thumb FROM gallery_media');
+    for (const g of (gallery || [])) {
+      const urlAlive = await isMediaUrlAlive(g.url);
+      if (!urlAlive) {
+        await db.qRun('DELETE FROM gallery_media WHERE id = ?', [g.id]);
+        console.log(`Removed stale/hardcoded gallery item #${g.id}`);
+      } else if (g.thumb && !(await isMediaUrlAlive(g.thumb))) {
+        await db.qRun('UPDATE gallery_media SET thumb = ? WHERE id = ?', [g.url, g.id]);
+      }
+    }
+  } catch (err) {
+    console.error('cleanOrphanedAndHardcodedMedia error:', err.message);
   }
 }
 

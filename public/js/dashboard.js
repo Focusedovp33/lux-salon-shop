@@ -1183,4 +1183,22 @@ function initDesignTab() {
       saveDesignSetting(key, val);
     });
   });
+
+  // Wipe All Media Button
+  document.getElementById('wipe-all-media-btn')?.addEventListener('click', async () => {
+    if (!confirm('Wipe ALL images & videos from Hero, Intro, Services, and Gallery? Text and services will be kept, only media will be cleared.')) return;
+    try {
+      const res = await fetch('/api/admin/wipe-media', {
+        method: 'POST',
+        headers: { 'x-access-key': adminPasscode }
+      });
+      if (!res.ok) throw new Error('Wipe failed');
+      showToast('All images & videos wiped! Ready for fresh uploads.');
+      loadServices();
+      loadGallery();
+      loadCmsDataIntoDashboard();
+    } catch (err) {
+      showToast('Failed to wipe media.');
+    }
+  });
 }
