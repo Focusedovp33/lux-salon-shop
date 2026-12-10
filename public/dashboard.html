@@ -936,6 +936,20 @@
                   <input type="text" id="input-credentials_facebook">
                 </div>
               </div>
+
+              <div style="border-top: 1px dashed hsla(var(--border-color), 0.45); padding-top: 1.25rem; margin-top: 0.5rem;">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.9rem;">
+                  <div>
+                    <span class="modal-section-title">Additional Social Credentials</span>
+                    <small class="field-hint" style="margin-top:0.15rem;">Add TikTok, YouTube, Snapchat, X, Pinterest, LinkedIn, or any custom link.</small>
+                  </div>
+                  <button type="button" id="add-extra-social-btn" class="btn btn--line" style="padding:0.55rem 1rem;font-size:0.72rem;">
+                    + Add Social
+                  </button>
+                </div>
+                <input type="hidden" id="input-extra_socials" value="[]">
+                <div id="extra-socials-editor-list" style="display:flex;flex-direction:column;gap:0.85rem;"></div>
+              </div>
             </div>
 
             <!-- 9. Reservation CTA & Stats -->

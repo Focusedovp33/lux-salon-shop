@@ -440,6 +440,7 @@ const CMS_FIELDS = [
   'contact_label_email', 'contact_email',
   'credentials_label_instagram', 'credentials_instagram',
   'credentials_label_facebook', 'credentials_facebook',
+  'extra_socials',
   'res_stat1_num', 'res_stat1_suffix', 'res_stat1_label',
   'res_stat2_num', 'res_stat2_suffix', 'res_stat2_label',
   'res_stat3_num', 'res_stat3_suffix', 'res_stat3_label',
@@ -474,6 +475,7 @@ function initCmsFormListeners() {
   if (!form) return;
 
   CMS_MEDIA_PREVIEW_IDS.forEach(wirePreviewInput);
+  initExtraSocialsEditor();
 
   form.addEventListener('input', () => setUnsavedState(true));
 
@@ -531,6 +533,7 @@ async function loadCmsDataIntoDashboard() {
     });
 
     CMS_MEDIA_PREVIEW_IDS.forEach(renderFieldPreview);
+    renderExtraSocialsEditor();
     setUnsavedState(false);
   } catch (error) {
     console.error('Error loading CMS copy details:', error);
@@ -1205,5 +1208,91 @@ function initDesignTab() {
     } catch (err) {
       showToast('Failed to wipe media.');
     }
+  });
+}
+
+// ─── 13. ADDITIONAL SOCIAL CREDENTIALS EDITOR ──────────────────────────────
+
+function getExtraSocialsArray() {
+  const hidden = document.getElementById('input-extra_socials');
+  if (!hidden) return [];
+  try {
+    const parsed = JSON.parse(hidden.value || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function setExtraSocialsArray(arr) {
+  const hidden = document.getElementById('input-extra_socials');
+  if (hidden) hidden.value = JSON.stringify(arr);
+}
+
+function renderExtraSocialsEditor() {
+  const list = document.getElementById('extra-socials-editor-list');
+  if (!list) return;
+  const socials = getExtraSocialsArray();
+  list.innerHTML = '';
+
+  if (socials.length === 0) {
+    list.innerHTML = `<div style="font-size:0.78rem;color:hsla(var(--text-color),0.45);padding:0.5rem 0;">No extra social links added yet. Click "+ Add Social" above to add TikTok, YouTube, Snapchat, etc.</div>`;
+    return;
+  }
+
+  socials.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;padding:0.75rem;border:1px solid hsla(var(--border-color),0.4);border-radius:6px;background:hsla(var(--bg-color),0.35);';
+    row.innerHTML = `
+      <input type="text" class="extra-soc-label" list="social-platform-presets" placeholder="Platform (e.g. TikTok)" value="${escapeHtml(item.label || '')}" style="flex:1 1 130px;">
+      <input type="text" class="extra-soc-value" placeholder="Handle / Display Name" value="${escapeHtml(item.value || '')}" style="flex:1 1 140px;">
+      <input type="text" class="extra-soc-url" placeholder="https://... (optional)" value="${escapeHtml(item.url || '')}" style="flex:1.5 1 170px;">
+      <button type="button" class="btn btn--line remove-extra-social-btn" style="border-color:#c94c4c;color:#c94c4c;padding:0.7rem 0.85rem;font-size:0.72rem;">Remove</button>
+    `;
+
+    const syncRow = () => {
+      const current = getExtraSocialsArray();
+      current[idx] = {
+        label: row.querySelector('.extra-soc-label').value,
+        value: row.querySelector('.extra-soc-value').value,
+        url: row.querySelector('.extra-soc-url').value
+      };
+      setExtraSocialsArray(current);
+      setUnsavedState(true);
+    };
+
+    row.querySelector('.extra-soc-label').addEventListener('input', syncRow);
+    row.querySelector('.extra-soc-value').addEventListener('input', syncRow);
+    row.querySelector('.extra-soc-url').addEventListener('input', syncRow);
+    row.querySelector('.remove-extra-social-btn').addEventListener('click', () => {
+      const current = getExtraSocialsArray();
+      current.splice(idx, 1);
+      setExtraSocialsArray(current);
+      setUnsavedState(true);
+      renderExtraSocialsEditor();
+    });
+
+    list.appendChild(row);
+  });
+}
+
+function initExtraSocialsEditor() {
+  if (!document.getElementById('social-platform-presets')) {
+    const dl = document.createElement('datalist');
+    dl.id = 'social-platform-presets';
+    ['TikTok', 'YouTube', 'Snapchat', 'Pinterest', 'Threads', 'X (Twitter)', 'LinkedIn', 'Website', 'Booking Link'].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p;
+      dl.appendChild(opt);
+    });
+    document.body.appendChild(dl);
+  }
+
+  document.getElementById('add-extra-social-btn')?.addEventListener('click', () => {
+    const current = getExtraSocialsArray();
+    current.push({ label: '', value: '', url: '' });
+    setExtraSocialsArray(current);
+    setUnsavedState(true);
+    renderExtraSocialsEditor();
   });
 }

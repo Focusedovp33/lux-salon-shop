@@ -658,20 +658,72 @@ async function loadCmsContent() {
       if (emailLink) emailLink.href = `mailto:${emailVal}`;
     }
 
-    const instaVal = content['credentials_instagram'];
+    const instaVal = (content['credentials_instagram'] || '').trim();
+    const instaRow = document.getElementById('cms-instagram-row');
     if (instaVal) {
+      if (instaRow) instaRow.style.display = '';
       const instaEl = document.getElementById('cms-credentials-instagram');
       const instaLink = document.getElementById('cms-credentials-instagram-link');
       if (instaEl) instaEl.textContent = instaVal;
       if (instaLink) instaLink.href = `https://instagram.com/${instaVal.replace(/^@/, '')}`;
+    } else if (content['credentials_instagram'] !== undefined && instaRow) {
+      instaRow.style.display = 'none';
     }
 
-    const fbVal = content['credentials_facebook'];
+    const fbVal = (content['credentials_facebook'] || '').trim();
+    const fbRow = document.getElementById('cms-facebook-row');
     if (fbVal) {
+      if (fbRow) fbRow.style.display = '';
       const fbEl = document.getElementById('cms-credentials-facebook');
       const fbLink = document.getElementById('cms-credentials-facebook-link');
       if (fbEl) fbEl.textContent = fbVal;
       if (fbLink) fbLink.href = `https://facebook.com/${encodeURIComponent(fbVal)}`;
+    } else if (content['credentials_facebook'] !== undefined && fbRow) {
+      fbRow.style.display = 'none';
+    }
+
+    // Render additional dynamic social credentials
+    const extraSocialsEl = document.getElementById('cms-extra-socials');
+    if (extraSocialsEl) {
+      extraSocialsEl.innerHTML = '';
+      let socials = [];
+      try {
+        socials = JSON.parse(content['extra_socials'] || '[]');
+      } catch { socials = []; }
+      if (Array.isArray(socials)) {
+        socials.forEach((item, idx) => {
+          const label = (item.label || '').trim();
+          const value = (item.value || '').trim();
+          const url = (item.url || '').trim();
+          if (!label && !value) return;
+
+          const row = document.createElement('div');
+          row.className = 'contact-detail-item';
+          // If both Instagram and Facebook were hidden, give the first extra social the top divider spacing
+          if (!instaVal && !fbVal && idx === 0) {
+            row.style.cssText = 'border-top: 1px dashed hsla(var(--border-color), 0.5); padding-top: 1.5rem; margin-top: 0.75rem;';
+          }
+          const span = document.createElement('span');
+          span.textContent = label || 'Social';
+          row.appendChild(span);
+
+          if (url) {
+            const a = document.createElement('a');
+            a.href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            const strong = document.createElement('strong');
+            strong.textContent = value || url;
+            a.appendChild(strong);
+            row.appendChild(a);
+          } else {
+            const strong = document.createElement('strong');
+            strong.textContent = value;
+            row.appendChild(strong);
+          }
+          extraSocialsEl.appendChild(row);
+        });
+      }
     }
 
     // ── Reservation CTA ──

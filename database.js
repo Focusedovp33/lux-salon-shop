@@ -411,6 +411,7 @@ async function seedSiteContent() {
     ['credentials_instagram', 'gaby_aboukhalil'],
     ['credentials_label_facebook', 'Facebook'],
     ['credentials_facebook', 'Gaby Abou Khalil'],
+    ['extra_socials', '[]'],
     ['contact_title', 'Contact info: for reservation'],
     ['contact_label_phone', 'Salon Phone'],
     ['contact_phone', '+961 1 489 887'],
