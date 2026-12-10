@@ -359,6 +359,7 @@ header.nav:not(.scrolled) .logo span {
 }
 
 .btn--line {
+  background-color: transparent;
   border-color: hsla(var(--text-color), 0.3);
   color: hsl(var(--text-color));
 }
