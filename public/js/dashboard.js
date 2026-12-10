@@ -296,10 +296,11 @@ async function loadServices() {
 // ─── 5. SERVICE MODAL CONFIG & SAVE ────────────────────────────────────────
 
 function syncServiceModalConditionalFields() {
-  const action = document.getElementById('edit-service-click-action')?.value || 'same';
+  const action = document.getElementById('edit-service-click-action')?.value || 'lightbox';
   const showcaseGroup = document.getElementById('service-showcase-group');
   const linkGroup = document.getElementById('service-custom-link-group');
-  if (showcaseGroup) showcaseGroup.style.display = action === 'lightbox' ? 'block' : 'none';
+  // Always keep On-Click Video/Photo visible for both lightbox & same so users can attach a video anytime
+  if (showcaseGroup) showcaseGroup.style.display = (action === 'lightbox' || action === 'same') ? 'block' : 'none';
   if (linkGroup) linkGroup.style.display = action === 'link' ? 'block' : 'none';
 }
 
@@ -337,6 +338,10 @@ function initServiceModal() {
     const showcasePath = document.getElementById('edit-service-showcase-path').value.trim();
     const mediaType = document.getElementById('edit-service-media-type').value;
     const showcaseType = document.getElementById('edit-service-showcase-type').value;
+    let clickAction = document.getElementById('edit-service-click-action').value;
+    if (showcasePath && clickAction === 'same') {
+      clickAction = 'lightbox';
+    }
 
     const serviceData = {
       name: document.getElementById('edit-service-name').value.trim(),
@@ -344,7 +349,7 @@ function initServiceModal() {
       media_type: isVideoUrl(mediaPath) ? 'video' : mediaType,
       media_path: mediaPath,
       hover_media_path: document.getElementById('edit-service-hover-path').value.trim(),
-      click_action: document.getElementById('edit-service-click-action').value,
+      click_action: clickAction,
       showcase_media_path: showcasePath,
       showcase_media_type: isVideoUrl(showcasePath) ? 'video' : showcaseType,
       custom_link: document.getElementById('edit-service-custom-link').value.trim(),
@@ -391,7 +396,7 @@ function openServiceModal(s) {
   document.getElementById('edit-service-hover-path').value = s ? (s.hover_media_path || '') : '';
 
   const defaultAction = s
-    ? (s.click_action || (s.showcase_media_path ? 'lightbox' : 'same'))
+    ? ((s.click_action && s.click_action !== 'same') ? s.click_action : (s.showcase_media_path ? 'lightbox' : 'lightbox'))
     : 'lightbox';
   document.getElementById('edit-service-click-action').value = defaultAction;
   document.getElementById('edit-service-showcase-type').value = s ? (s.showcase_media_type || 'video') : 'video';
